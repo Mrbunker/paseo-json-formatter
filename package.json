@@ -12,7 +12,8 @@
     "index.server.tsx",
     "client/",
     "server/",
-    "shared/"
+    "shared/",
+    "assets/"
   ],
   "scripts": {
     "typecheck": "tsc --noEmit",
@@ -37,5 +38,11 @@
     "vite": "^8.4.0",
     "zod": "^4.4.3"
   },
-  "type": "module"
+  "type": "module",
+  "description": "Format and deeply decode JSON with searchable tree and array table views, plus JSON references for Paseo agents.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Mrbunker/paseo-json-formatter.git"
+  },
+  "homepage": "https://mrbunker.github.io/paseo-json-formatter/"
 }

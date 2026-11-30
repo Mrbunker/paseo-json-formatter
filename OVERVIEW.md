@@ -1,15 +1,28 @@
-# JSON 格式化
+# JSON Formatter
 
-在 workspace 顶部 tab 加号菜单中打开 JSON 格式化页面，新建页面时会尝试读取一次剪贴板，仅将有效且未超限的 JSON 自动填入并格式化。也可手动读取剪贴板或粘贴 JSON。
+Format JSON and decode JSON strings nested inside objects and arrays in a workspace panel. Open the panel from the workspace tab menu, paste JSON or read the clipboard, and see the original input alongside the formatted result. Newly opened Paseo tabs try to import valid JSON from the clipboard once; existing tabs and manual edits are not overwritten.
 
-逐层解开重复编码的 JSON 字符串，并遍历对象与数组中新发现的内容。普通文本和无效的内层 JSON 保持原样。默认保留数字、布尔值及 null 字符串，可通过开关启用这些值的解析。支持两种缩进、语法高亮、行号、节点折叠、全部展开与折叠，以及完整结果复制。结果节点支持右键菜单，复制 JSONPath、值或完整节点 JSON；移动端使用长按。
+The formatter repeatedly decodes encoded JSON documents. Ordinary text and malformed inner JSON strings remain unchanged. Number, boolean and null strings are preserved by default, with an option to decode them too.
 
-右下角单个按钮可在 JSON 和数组表格视图间切换，支持选择根数组或嵌套数组、展开嵌套字段为路径列、按内容估算及拖动调整列宽、选中单元格后查看完整内容，以及复制路径和局部 JSON。
+- Syntax highlighting, line numbers, node folding, expand/collapse all, and 2- or 4-space indentation.
+- Search in the original text or in formatted keys and values, with match counts and navigation that reveals folded matches.
+- Root and nested array tables with flattened object columns, resizable column widths and full cell details.
+- Copy the complete result or a node's JSONPath, value or independent JSON. Open HTTP(S) links from values.
+- Create an agent conversation with a JSON snapshot attached to its composer, or add a JSON reference through Paseo's attachment picker.
+- English and Simplified Chinese, Paseo theme colors, and a stacked layout on compact screens.
 
-原始输入支持文本搜索和选中定位，JSON 结果支持搜索字段名和值、命中数量与前后导航，定位时自动展开遮住命中的父节点。HTTP(S) URL 字符串可点击打开。
+## Setup
 
-页面和 tab 标题跟随 Paseo 的客户端语言，支持中文与英文，其他语言回退到英文。切换语言保留当前输入。
+Requires Paseo 0.18.1 or later on both the client and connected daemon, with plugins enabled. Formatting does not need a separate account, API key or additional software. Clipboard reading depends on client permissions and a secure browser context; system paste remains available. Touch devices can use system paste and long-press node actions.
 
-需要 Paseo 0.18.1 或更新版本。桌面和安全上下文中的网页可尝试直接读取剪贴板，读取能力取决于客户端及其权限；移动端通过系统粘贴输入。
+Ask Agent requires an available agent provider. It creates a conversation in the same workspace, using the most recently used conversation's provider and available settings, or an available provider when there is no existing conversation. It attaches the formatted JSON and opens the composer so you can enter a question. It does not send the question automatically.
 
-格式化在当前客户端内存中处理，不自动发送 JSON。点击 Ask Agent 会在同一工作区创建新会话，并将完整格式化结果复制为输入框中的 JSON 引用；等待用户输入问题并发送后，引用才提交给 Agent。引用是独立快照，后续编辑不会改变它。附件菜单也可通过粘贴 JSON 添加引用，由 daemon 使用相同格式化逻辑处理。关闭页面会清空内容。每个 tab 独立保存当前输入。输入上限为 200 万字符，处理上限为 20 万节点（包括解码层），输出上限为 800 万字符；超过限制时显示错误，不输出部分结果。数字使用 JavaScript JSON 的数值精度。
+[Try the standalone web preview](https://mrbunker.github.io/paseo-json-formatter/?demo=true) with sample data. The preview shares the formatter and views; agent conversation creation and JSON references require Paseo. Listing screenshots show this standalone preview.
+
+## Data access and limits
+
+Ordinary formatting and searching run in client memory. Clipboard access occurs on a new Paseo tab or when you press Paste; copy actions write only the selected content. The formatter does not automatically upload JSON or persist the input. Closing the panel discards its input.
+
+The attachment picker sends the pasted JSON to your connected Paseo daemon for formatting. Ask Agent reads the current workspace and recent agent configuration and creates a conversation. JSON references are independent snapshots handled by Paseo's composer. When you send a message containing a reference, the JSON becomes prompt context for the selected agent provider; conversation storage and provider data handling follow your Paseo and provider configuration. Editing the formatter afterwards does not change an existing reference. Opening an HTTP(S) value navigates to that website through the client's link interface.
+
+Input is limited to 2 million characters, processing to 200,000 nodes including decoding layers, and output to 8 million characters. Invalid outer JSON or exceeded limits produce an error without a partial result. Numbers use JavaScript JSON precision; represent integers outside the safe integer range as strings when exact digits matter.

@@ -3,5 +3,17 @@
   "name": "JSON Formatter",
   "requirements": {
     "paseo": ">=0.18.1"
-  }
+  },
+  "description": "Format and deeply decode JSON with searchable tree and array table views, plus JSON references for Paseo agents.",
+  "translations": {
+    "zh-CN": {
+      "name": "JSON 格式化",
+      "description": "深度解析和格式化 JSON，支持树形与数组表格视图、搜索，以及 Paseo Agent 的 JSON 引用。"
+    }
+  },
+  "icon": "assets/icon.png",
+  "media": [
+    "assets/screenshot-tree.png",
+    "assets/screenshot-table.png"
+  ]
 }
