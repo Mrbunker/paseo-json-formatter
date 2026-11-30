@@ -88,18 +88,25 @@ test('source editing keeps Enter for newlines while Escape still closes Find', (
   assert.equal(closed, 1); assert.equal(prevented, 1);
   stop();
 });
-test('source highlight mirror follows wrapping, scroll and resize, then releases listeners', () => {
+test('source highlight rectangles follow scroll and resize without a tall visible mirror', () => {
   const code = ts.transpileModule(readFileSync(new URL('../client/web.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
-  const module = { exports: {} }; let resize, disconnected = 0;
+  const module = { exports: {} }; let resize, disconnected = 0, removed = 0, start, end, boxes;
+  const area = { ...root({}), value: 'a'.repeat(100), clientWidth: 360, clientHeight: 240, scrollTop: 40, scrollLeft: 0, getAttribute: () => null };
+  const mirror = { style: {}, appendChild() {}, remove() { removed++; }, getBoundingClientRect: () => ({ top: 20, left: 100, width: area.clientWidth * 2 }) };
   vm.runInNewContext(code, { module, exports: module.exports,
     require: (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : { FormatterError: Error },
     window: { getComputedStyle: () => ({ fontFamily: 'monospace', lineHeight: '20px', paddingLeft: '16px', paddingTop: '12px' }) },
+    document: { createElement: () => mirror, createTextNode: (text) => ({ text }), body: { appendChild() {} }, createRange: () => ({
+      setStart(node, position) { start = position; }, setEnd(node, position) { end = position; },
+      getClientRects: () => [{ left: 132, top: start === 0 ? 420 : 1020, width: (end - start) * 14, height: 28 }],
+    }) },
     ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} disconnect() { disconnected++; } } });
-  const area = { ...root({}), clientWidth: 360, scrollTop: 40, scrollLeft: 0, getAttribute: () => null }, mirror = { style: {} };
-  const stop = module.exports.bindSourceHighlights(area, mirror);
-  assert.equal(mirror.style.width, '360px'); assert.equal(mirror.style.paddingLeft, '16px');
-  assert.equal(mirror.style.whiteSpace, 'pre-wrap'); assert.equal(mirror.style.transform, 'translate(0px, -40px)');
-  area.scrollTop = 100; area.handlers.get('scroll')(); assert.equal(mirror.style.transform, 'translate(0px, -100px)');
+  const stop = module.exports.bindSourceHighlights(area, [{ start: 0, end: 2 }, { start: 50, end: 52 }], 1, (next) => boxes = next);
+  assert.equal(mirror.style.width, '360px'); assert.equal(mirror.style.visibility, 'hidden');
+  assert.equal(boxes.length, 1); assert.equal(boxes[0].x, 16); assert.equal(boxes[0].y, 160); assert.equal(boxes[0].height, 14);
+  assert.equal(boxes[0].active, false);
+  area.scrollTop = 400; area.handlers.get('scroll')();
+  assert.equal(boxes.length, 1); assert.equal(boxes[0].y, 100); assert.equal(boxes[0].active, true);
   area.clientWidth = 280; resize(); assert.equal(mirror.style.width, '280px');
-  stop(); assert.equal(area.handlers.size, 0); assert.equal(disconnected, 1);
+  stop(); assert.equal(area.handlers.size, 0); assert.equal(disconnected, 1); assert.equal(removed, 1);
 });

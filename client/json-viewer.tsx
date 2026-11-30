@@ -13,7 +13,7 @@ import { SearchBar } from "./search-bar";
 import { searchHighlightColor } from "../shared/search-highlight";
 import { messages } from "./messages";
 
-export type JsonViewerHandle = { expandAll(): void; collapseAll(): void; openSearch(): void };
+export type JsonViewerHandle = { expandAll(): void; collapseAll(): void; openSearch(): void; closeSearch(): void };
 type Props = { text: string; theme: PluginWorkspacePanelProps["theme"]; ref?: Ref<JsonViewerHandle>; basePath?: string; onSearchOpenChange?(open: boolean): void };
 
 export function JsonViewer({ text, theme, ref, basePath = "$", onSearchOpenChange }: Props) {
@@ -93,7 +93,8 @@ export function JsonViewer({ text, theme, ref, basePath = "$", onSearchOpenChang
     expandAll: () => setCollapsed(new Set()),
     collapseAll: () => setCollapsed(new Set(index.folds.keys())),
     openSearch,
-  }), [index, openSearch]);
+    closeSearch,
+  }), [index, openSearch, closeSearch]);
   const rows = useMemo(() => visibleJsonLines(index, collapsed), [index, collapsed]);
   useEffect(() => {
     if (!activeHit) return;
@@ -134,7 +135,7 @@ export function JsonViewer({ text, theme, ref, basePath = "$", onSearchOpenChang
             let cursor = 0;
             for (const hit of hits) {
               if (hit.start - start > cursor) pieces.push(<Text key={"before" + cursor}>{token.text.slice(cursor, hit.start - start)}</Text>);
-              pieces.push(<Text key={"hit" + hit.start} style={{ backgroundColor: hit === activeHit ? searchHighlightColor(colors.accent, colors.surface2) : colors.surface2,
+              pieces.push(<Text key={"hit" + hit.start} style={{ backgroundColor: searchHighlightColor(colors.accent, "#80808055", hit === activeHit ? 0.4 : 0.2),
                 color: tokenColors[token.kind] }}>{token.text.slice(hit.start - start, hit.end - start)}</Text>);
               cursor = hit.end - start;
             }

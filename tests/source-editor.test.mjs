@@ -17,7 +17,7 @@ const mocks = {
   'react-native': { Platform: { OS: 'ios' }, Text: 'Text', TextInput: 'TextInput', View: 'View' },
   '@getpaseo/plugin/client': { useTranslation: () => ({ t }) }, '@getpaseo/plugin/client/ui': { Icon: 'Icon', TextInput: 'TextInput' },
   '../shared/json-search': searches, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './messages': { messages: {} },
-  './web': { bindJsonSearchKeys: () => () => {}, bindJsonFindShortcut: () => () => {}, bindSourceHighlights: () => () => {}, revealSourceMatch() {} },
+  './web': { bindJsonSearchKeys: () => () => {}, bindJsonFindShortcut: () => () => {}, bindSourceHighlights: (input, matches, active, render) => { render(matches.map((match, i) => ({ x: match.start, y: 0, width: match.end - match.start, height: 14, active: i === active }))); return () => {}; }, revealSourceMatch() {} },
 };
 mocks['../shared/search-highlight'] = highlight;
 const barCode = ts.transpileModule(readFileSync(new URL('../client/search-bar.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
@@ -76,13 +76,18 @@ test('web source highlights every hit immediately, preserves search focus and re
   assert.equal(states.at(-1), true);
   const search = () => renderer.root.findAllByType('TextInput').find((node) => node.props.accessibilityLabel === 'Search source text');
   await act(async () => search().props.onChangeText('foo'));
-  const hits = () => renderer.root.findAllByType('Text').filter((node) => node.props.style?.backgroundColor);
+  const hits = () => renderer.root.findAllByType('View').filter((node) => node.props.style?.position === 'absolute' && node.props.style?.width !== undefined);
   assert.equal(hits().length, 2);
-  assert.equal(hits()[0].props.style.backgroundColor, '#0055aa55');
-  assert.equal(hits()[1].props.style.backgroundColor, '#eee');
+  assert.equal(hits()[0].props.style.backgroundColor, '#0055aa66');
+  assert.equal(hits()[1].props.style.backgroundColor, '#0055aa33');
+  const area = renderer.root.findAllByType('TextInput').find((node) => node.props.accessibilityLabel === 'Original JSON');
+  const overlay = renderer.root.findAllByType('View').find((node) => node.props.accessibilityElementsHidden);
+  assert.equal(area.props.style.position, 'relative');
+  assert.ok(overlay.props.style.zIndex > area.props.style.zIndex);
+  assert.equal(area.props.style.backgroundColor, 'transparent');
   const button = (label) => renderer.root.findAllByType('ToolbarButton').find((node) => node.props.label === label);
   await act(async () => button('Next match').props.onPress());
-  assert.equal(hits()[1].props.style.backgroundColor, '#0055aa55');
+  assert.equal(hits()[1].props.style.backgroundColor, '#0055aa66');
   assert.equal(focuses.at(-1), 'Search source text');
   await act(async () => search().props.onChangeText('absent'));
   assert.equal(hits().length, 0); assert.equal(button('Next match').props.disabled, true);
@@ -91,5 +96,22 @@ test('web source highlights every hit immediately, preserves search focus and re
   await act(async () => ref.current.openSearch());
   await act(async () => renderer.unmount());
   assert.equal(states.at(-1), false);
+  mocks['react-native'].Platform.OS = 'ios';
+});
+
+test('web source ranges account for normalized clipboard line endings without rewriting input', async () => {
+  mocks['react-native'].Platform.OS = 'web';
+  const ref = React.createRef(); let renderer;
+  const value = 'first\r\n废弃API检测';
+  await act(async () => renderer = create(React.createElement(SourceEditor, { value, onChangeText() {}, theme: { colors: { accent: '#05a' } }, ref }), {
+    createNodeMock: () => ({ focus() {} }),
+  }));
+  await act(async () => ref.current.openSearch());
+  const search = renderer.root.findAllByType('TextInput').find((node) => node.props.accessibilityLabel === 'Search source text');
+  await act(async () => search.props.onChangeText('废弃'));
+  const box = renderer.root.findAllByType('View').find((node) => node.props.style?.position === 'absolute' && node.props.style?.width !== undefined);
+  assert.equal(box.props.style.left, 6);
+  assert.equal(renderer.root.findAllByType('TextInput').find((node) => node.props.accessibilityLabel === 'Original JSON').props.value, value);
+  await act(async () => renderer.unmount());
   mocks['react-native'].Platform.OS = 'ios';
 });

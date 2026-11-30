@@ -78,5 +78,16 @@
   "viewDetails": "View details {{path}}",
   "resizeColumn": "Resize column {{column}}",
   "searchSource": "Search original JSON",
-  "searchSourcePlaceholder": "Search source text"
+  "searchSourcePlaceholder": "Search source text",
+  "askAgent": "Ask Agent",
+  "preparingAgent": "Preparing agent…",
+  "paseoOnly": "Ask Agent is only available in Paseo.",
+  "askAgentFailed": "Could not prepare the JSON reference in the new conversation.",
+  "noAgentProvider": "No agent provider is ready. Configure a provider in Paseo and try again.",
+  "jsonAgentTitle": "Ask about JSON",
+  "jsonAttachment": "JSON reference",
+  "jsonAttachmentPlaceholder": "Paste JSON to attach",
+  "creatingAgent": "Creating…",
+  "attachingJson": "Attaching JSON…",
+  "openingAgent": "Opening…"
 }

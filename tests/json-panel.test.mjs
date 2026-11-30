@@ -17,10 +17,10 @@ const en = JSON.parse(readFileSync(new URL('../client/locales/en.json', import.m
 const t = (key) => en[key] ?? key;
 
 test('panel search buttons reflect child state, headers cover search bars, and formatting retains the viewer', async () => {
-  const timers = new Map(); let timerId = 0, viewerMounts = 0, renderer;
+  const timers = new Map(); let timerId = 0, viewerMounts = 0, renderer; const notices = [];
   function SearchSurface({ ref, onSearchOpenChange, ...props }) {
     const [open, setOpen] = React.useState(false);
-    React.useImperativeHandle(ref, () => ({ openSearch: () => setOpen(true), focus() {} }), []);
+    React.useImperativeHandle(ref, () => ({ openSearch: () => setOpen(true), closeSearch: () => setOpen(false), focus() {} }), []);
     React.useEffect(() => { onSearchOpenChange(open); }, [open, onSearchOpenChange]);
     React.useEffect(() => () => onSearchOpenChange(false), [onSearchOpenChange]);
     React.useEffect(() => { if (props.text) viewerMounts++; }, []);
@@ -29,7 +29,7 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   const mocks = {
     'react-native': { Text: 'Text', View: 'View', ScrollView: 'ScrollView' },
     '@getpaseo/plugin/client': { useTranslation: () => ({ t, locale: 'en' }) },
-    '@getpaseo/plugin/client/ui': { Icon: 'Icon', copyText: async () => {}, useToast: () => ({ error: assert.fail }) },
+    '@getpaseo/plugin/client/ui': { Icon: 'Icon', copyText: async () => {}, useToast: () => ({ error: (message) => notices.push(message) }) },
     './source-editor': { SourceEditor: SearchSurface }, './json-viewer': { JsonViewer: SearchSurface },
     './json-table': { JsonTable: 'JsonTable' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' },
     './messages': { messages: {} }, './web': { bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },
@@ -50,7 +50,7 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   const flush = async () => act(async () => { const pending = [...timers.values()]; timers.clear(); pending.forEach((fn) => fn()); });
   await act(async () => button(en.searchSource).props.onPress());
   assert.equal(button(en.searchSource).props.selected, true);
-  await act(async () => source().props.close());
+  await act(async () => button(en.searchSource).props.onPress());
   assert.equal(button(en.searchSource).props.selected, false);
   await act(async () => source().props.onChangeText('{"a":"foo"}'));
   await flush();
@@ -64,7 +64,36 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   assert.equal(result().props.open, true); assert.equal(viewerMounts, 1);
   assert.match(result().props.text, /"b"/);
   assert.equal(button(en.searchJson).props.selected, true);
-  await act(async () => result().props.close());
+  await act(async () => button(en.searchJson).props.onPress());
   assert.equal(button(en.searchJson).props.selected, false);
+  await act(async () => button(en.askAgent).props.onPress());
+  assert.equal(notices.at(-1), en.paseoOnly);
+  await act(async () => source().props.onChangeText('{"items":[1,2]}'));
+  await flush();
+  const tableButton = button(en.tableView);
+  assert.ok(tableButton);
+  assert.equal(tableButton.props.tooltipSide, 'top');
+  let ancestor = tableButton.parent;
+  while (ancestor && ancestor.props.style?.borderTopWidth !== 1) ancestor = ancestor.parent;
+  assert.ok(ancestor, 'view toggle is inside the bottom toolbar');
+  assert.equal(renderer.root.findAllByType('ToolbarButton').filter((node) => ['Table2', 'ListTree'].includes(node.props.icon)).length, 1);
+  await act(async () => tableButton.props.onPress());
+  assert.equal(renderer.root.findAllByType('JsonTable').length, 1);
+  await act(async () => button(en.treeView).props.onPress());
+  assert.equal(renderer.root.findAllByType('JsonTable').length, 0);
+  let resolveAsk, progress, askCalls = 0;
+  const askPromise = new Promise((resolve) => resolveAsk = resolve);
+  await act(async () => renderer.update(React.createElement(module.exports.JsonPanel, {
+    theme: { colors: {} }, layout: { compact: false }, tab: { state: { clipboardReadAttempted: true }, setState() {} },
+    onAskAgent: (text, onProgress) => { askCalls++; progress = onProgress; return askPromise; },
+  })));
+  await act(async () => button(en.askAgent).props.onPress());
+  assert.equal(button(en.creatingAgent).props.loading, true);
+  assert.equal(button(en.creatingAgent).props.text, en.creatingAgent);
+  await act(async () => button(en.creatingAgent).props.onPress()); assert.equal(askCalls, 1);
+  await act(async () => progress('attachingJson'));
+  assert.equal(button(en.attachingJson).props.text, en.attachingJson);
+  await act(async () => resolveAsk());
+  assert.equal(button(en.askAgent).props.loading, false);
   await act(async () => renderer.unmount());
 });

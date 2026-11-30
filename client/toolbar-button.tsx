@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Pressable, Text, View, type ColorValue } from "react-native";
+import { ActivityIndicator, Pressable, Text, View, type ColorValue } from "react-native";
 import { isKeyboardFocus } from "./web";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
@@ -12,13 +12,15 @@ type ToolbarButtonProps = {
   compact: boolean;
   text?: string;
   disabled?: boolean;
+  loading?: boolean;
   selected?: boolean;
   tooltipSide?: "top" | "bottom";
   tooltipAlign?: "left" | "right";
 };
 
 /** Matches Paseo's small pane controls using public plugin primitives and theme tokens. */
-export function ToolbarButton({ label, icon, onPress, theme, compact, text, disabled, selected, tooltipSide = "bottom", tooltipAlign = "right" }: ToolbarButtonProps) {
+export function ToolbarButton({ label, icon, onPress, theme, compact, text, disabled: explicitlyDisabled, loading = false, selected, tooltipSide = "bottom", tooltipAlign = "right" }: ToolbarButtonProps) {
+  const disabled = explicitlyDisabled || loading;
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   useEffect(() => {
@@ -30,7 +32,7 @@ export function ToolbarButton({ label, icon, onPress, theme, compact, text, disa
   const showTooltip = (!text || selected !== undefined) && (hovered || focused);
   return <View style={{ position: "relative", zIndex: showTooltip ? 20 : 0 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={label}
-      accessibilityState={{ disabled: Boolean(disabled), ...(selected === undefined ? {} : { selected }) }}
+      accessibilityState={{ disabled: Boolean(disabled), busy: loading, ...(selected === undefined ? {} : { selected }) }}
       disabled={disabled} onPress={onPress}
       onHoverIn={() => { if (!disabled) setHovered(true); }} onHoverOut={() => setHovered(false)}
       onFocus={(event) => setFocused(isKeyboardFocus(event.currentTarget))} onBlur={() => setFocused(false)}
@@ -41,9 +43,9 @@ export function ToolbarButton({ label, icon, onPress, theme, compact, text, disa
         borderColor: !disabled && focused ? (colors.accent ?? colors.foreground) : "transparent",
         backgroundColor: !disabled && (pressed || hovered || selected) ? colors.surface2 : "transparent",
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
-        opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
+        opacity: loading ? 1 : disabled ? 0.45 : pressed ? 0.85 : 1,
       })}>
-      <Icon name={icon} size={14} color={foreground} />
+      {loading ? <ActivityIndicator size={14} color={colors.accent ?? colors.foreground} /> : <Icon name={icon} size={14} color={foreground} />}
       {text ? <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "500", color: foreground }}>{text}</Text> : null}
     </Pressable>
     {showTooltip ? <View pointerEvents="none" style={{ position: "absolute",

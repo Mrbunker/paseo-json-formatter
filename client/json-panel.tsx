@@ -14,7 +14,11 @@ import { toFormatterError, type FormatterError } from "../shared/errors";
 import { bindJsonFindShortcut, readClipboardText } from "./web";
 
 
-export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
+export type AskAgentStage = "creatingAgent" | "attachingJson" | "openingAgent";
+
+export function JsonPanel({ theme, layout, tab, onAskAgent }: PluginWorkspacePanelProps & {
+  onAskAgent?(text: string, onProgress?: (stage: AskAgentStage) => void): Promise<void>;
+}) {
   const { t, locale } = useTranslation(messages);
   const colors = theme.colors;
   const toast = useToast();
@@ -35,6 +39,9 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
+  const [asking, setAsking] = useState(false);
+  const [askStage, setAskStage] = useState<AskAgentStage>("creatingAgent");
+  const askingRef = useRef(false);
   const copying = useRef(false);
   const copiedReset = useRef<ReturnType<typeof setTimeout> | null>(null);
   const resultGeneration = useRef(0);
@@ -135,6 +142,16 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
       if (mounted.current) toast.error(t("notices.copyFailed"));
     } finally { copying.current = false; }
   }
+  async function askAgent() {
+    if (!onAskAgent) { toast.error(t("paseoOnly")); return; }
+    if (!result || pending || askingRef.current) return;
+    askingRef.current = true;
+    setAskStage("creatingAgent");
+    setAsking(true);
+    try { await onAskAgent(result.text, (stage) => { if (mounted.current) setAskStage(stage); }); }
+    catch (cause) { if (mounted.current) toast.error(cause instanceof Error ? cause.message : t("askAgentFailed")); }
+    finally { askingRef.current = false; if (mounted.current) setAsking(false); }
+  }
   const errorText = (error: FormatterError) => t(`errors.${error.code}`, { detail: error.detail });
   const buttonProps = { theme, compact: layout.compact };
   const headerStyle = {
@@ -149,7 +166,8 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
         <Icon name="FileJson" size={14} color={colors.foregroundMuted} />
         <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 12, fontWeight: "500", flex: 1, minWidth: 0 }}>{t("source")}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}>
-          <ToolbarButton {...buttonProps} icon="Search" label={t("searchSource")} selected={sourceSearchOpen} onPress={requestSourceSearch} />
+          <ToolbarButton {...buttonProps} icon="Search" label={t("searchSource")} selected={sourceSearchOpen}
+            onPress={() => { if (sourceSearchOpen) input.current?.closeSearch(); else requestSourceSearch(); }} />
           <ToolbarButton {...buttonProps} icon="ClipboardPaste" label={reading ? t("reading") : t("pasteClipboard")}
             onPress={() => { void paste(); }} disabled={reading} />
           <ToolbarButton {...buttonProps} icon="Trash2" label={t("clear")}
@@ -164,11 +182,8 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
         <Icon name="Braces" size={14} color={colors.foregroundMuted} />
         <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "500", flex: 1 }}>{t("result")}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
-          <ToolbarButton {...buttonProps} icon="Search" label={t("searchJson")} selected={resultSearchOpen && !showTable} disabled={!result || pending} onPress={requestSearch} />
-          <ToolbarButton {...buttonProps} icon="ListTree" label={t("treeView")} selected={!showTable}
-            onPress={() => setViewMode("tree")} />
-          <ToolbarButton {...buttonProps} icon="Table2" label={arraysAvailable ? t("tableView") : t("noArrays")}
-            selected={showTable} disabled={!arraysAvailable || pending} onPress={() => setViewMode("table")} />
+          <ToolbarButton {...buttonProps} icon="Search" label={t("searchJson")} selected={resultSearchOpen && !showTable} disabled={!result || pending}
+            onPress={() => { if (resultSearchOpen && !showTable) viewer.current?.closeSearch(); else requestSearch(); }} />
           {!showTable ? <>
             <ToolbarButton {...buttonProps} icon="UnfoldVertical" label={t("expandAll")}
               disabled={!result || pending} onPress={() => viewer.current?.expandAll()} />
@@ -177,6 +192,9 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
           </> : null}
           <ToolbarButton {...buttonProps} icon={copied ? "Check" : "Copy"} label={t(copied ? "notices.copied" : "copyResult")}
             onPress={() => { void copy(); }} disabled={!result || pending} />
+          <ToolbarButton {...buttonProps} icon="MessageSquarePlus" text={layout.compact ? undefined : t(asking ? askStage : "askAgent")}
+            loading={asking} label={t(asking ? askStage : "askAgent")} disabled={Boolean(onAskAgent) && (!result || pending || asking)}
+            onPress={() => { void askAgent(); }} />
         </View>
       </View>
       {error ? <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
@@ -212,6 +230,10 @@ export function JsonPanel({ theme, layout, tab }: PluginWorkspacePanelProps) {
         <ToolbarButton {...buttonProps} tooltipSide="top" icon="Binary"
           label={t(parseScalars ? "disableScalars" : "enableScalars")}
           selected={parseScalars} onPress={() => setParseScalars(!parseScalars)} />
+        <ToolbarButton {...buttonProps} tooltipSide="top" icon={showTable ? "ListTree" : "Table2"}
+          label={showTable ? t("treeView") : arraysAvailable ? t("tableView") : t("noArrays")}
+          selected={showTable} disabled={!arraysAvailable || pending}
+          onPress={() => setViewMode(showTable ? "tree" : "table")} />
       </View>
     </View>
   </View>;

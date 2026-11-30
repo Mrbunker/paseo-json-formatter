@@ -17,7 +17,7 @@ function load(file, mocks) {
 }
 const web = load(new URL('../client/web.ts', import.meta.url), { 'react-native': { Platform: { OS: 'web' } }, '../shared/errors': { FormatterError: Error } });
 const { ToolbarButton } = load(new URL('../client/toolbar-button.tsx', import.meta.url), {
-  'react-native': { Pressable: 'Pressable', Text: 'Text', View: 'View' },
+  'react-native': { ActivityIndicator: 'ActivityIndicator', Pressable: 'Pressable', Text: 'Text', View: 'View' },
   '@getpaseo/plugin/client/ui': { Icon: 'Icon' }, './web': web,
 });
 const theme = { colors: { surface2: '#eee', foreground: '#111', foregroundMuted: '#777', accent: '#05a' } };
@@ -45,5 +45,18 @@ test('pointer focus has no persistent border; keyboard focus retains an accessib
   assert.equal(button().props.style({ pressed: false }).borderColor, '#05a');
   await act(async () => button().props.onBlur());
   assert.equal(button().props.style({ pressed: false }).borderColor, 'transparent');
+  await act(async () => renderer.unmount());
+});
+
+test('loading shows a spinner, reports busy and blocks repeated activation', async () => {
+  let renderer;
+  await act(async () => renderer = create(React.createElement(ToolbarButton, { ...props, loading: true })));
+  const button = () => renderer.root.findByType('Pressable');
+  assert.equal(button().props.disabled, true); assert.equal(button().props.accessibilityState.busy, true);
+  assert.equal(renderer.root.findAllByType('ActivityIndicator').length, 1);
+  assert.equal(renderer.root.findAllByType('Icon').length, 0);
+  await act(async () => renderer.update(React.createElement(ToolbarButton, { ...props, loading: false })));
+  assert.equal(Boolean(button().props.disabled), false); assert.equal(button().props.accessibilityState.busy, false);
+  assert.equal(renderer.root.findAllByType('ActivityIndicator').length, 0);
   await act(async () => renderer.unmount());
 });

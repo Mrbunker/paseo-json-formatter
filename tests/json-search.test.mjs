@@ -1,5 +1,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { searchHighlightColor } from '../shared/search-highlight.ts';
+
+test('overlay highlight colors stay translucent for hex and RGB themes', () => {
+  assert.equal(searchHighlightColor('#05a', '#80808055', 0.4), '#0055aa66');
+  assert.equal(searchHighlightColor('#0055aaff', '#80808055', 0.2), '#0055aa33');
+  assert.equal(searchHighlightColor('rgb(0, 85, 170)', '#80808055', 0.4), 'rgba(0, 85, 170, 0.4)');
+  assert.equal(searchHighlightColor('var(--accent)', '#80808055', 0.4), '#80808055');
+});
 import { indexJsonLines, visibleJsonLines } from '../shared/json-view.ts';
 import { findJsonMatches, revealJsonMatch } from '../shared/json-search.ts';
 import { jsonStringUrl } from '../shared/json-url.ts';

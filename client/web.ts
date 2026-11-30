@@ -39,6 +39,7 @@ interface MirrorElement {
 declare const document: Pick<WebElement, "addEventListener" | "removeEventListener"> & {
   createElement?: (tag: string) => MirrorElement;
   createTextNode?: (text: string) => unknown;
+  createRange?: () => WebRange;
   body?: { appendChild(child: unknown): unknown };
 };
 declare const window: { getComputedStyle(element: unknown): Record<string, string> };
@@ -172,27 +173,53 @@ interface SourceTextArea extends WebElement {
 
 declare const ResizeObserver: undefined | (new (callback: () => void) => { observe(element: unknown): void; disconnect(): void });
 
-/** Keep the non-interactive highlight mirror aligned with textarea wrapping and scrolling. */
-export function bindSourceHighlights(input: unknown, highlight: unknown): () => void {
-  if (Platform.OS !== "web" || !input || !highlight || typeof window === "undefined") return () => {};
+export type SourceHighlightRect = { x: number; y: number; width: number; height: number; active: boolean };
+type TextMatch = { start: number; end: number };
+interface WebRange {
+  setStart(node: unknown, offset: number): void;
+  setEnd(node: unknown, offset: number): void;
+  getClientRects(): ArrayLike<{ top: number; left: number; width: number; height: number }>;
+}
+
+/** Measure actual text ranges; render only small visible rectangles above the textarea. */
+export function bindSourceHighlights(input: unknown, matches: readonly TextMatch[], active: number, render: (rects: SourceHighlightRect[]) => void): () => void {
+  if (Platform.OS !== "web" || !input || typeof window === "undefined" || !document.createElement || !document.createTextNode || !document.createRange || !document.body) return () => {};
   const area = input as SourceTextArea;
-  const mirror = highlight as MirrorElement;
-  if (!mirror.style || typeof area.addEventListener !== "function") return () => {};
-  const sync = () => {
+  if (typeof area.addEventListener !== "function") return () => {};
+  const mirror = document.createElement("div");
+  const text = document.createTextNode(area.value + "\n");
+  mirror.appendChild(text);
+  const range = document.createRange();
+  let boxes: SourceHighlightRect[] = [];
+  const scroll = () => render(boxes.map((box) => ({ ...box, x: box.x - area.scrollLeft, y: box.y - area.scrollTop }))
+    .filter((box) => box.y + box.height > 0 && box.y < area.clientHeight && box.x + box.width > 0 && box.x < area.clientWidth));
+  const measure = () => {
     const computed = window.getComputedStyle(area);
     for (const property of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "tabSize",
       "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "textIndent", "textAlign"]) {
       mirror.style[property] = computed[property];
     }
-    Object.assign(mirror.style, { display: "block", boxSizing: "border-box", width: area.clientWidth + "px", maxWidth: "none",
-      whiteSpace: area.getAttribute("wrap") === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word",
-      transform: `translate(${-area.scrollLeft}px, ${-area.scrollTop}px)` });
+    Object.assign(mirror.style, { position: "fixed", visibility: "hidden", pointerEvents: "none", left: "-10000px", top: "0",
+      boxSizing: "border-box", width: area.clientWidth + "px", whiteSpace: area.getAttribute("wrap") === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word" });
+    const origin = mirror.getBoundingClientRect();
+    const scale = origin.width / area.clientWidth || 1;
+    boxes = [];
+    matches.forEach((match, index) => {
+      range.setStart(text, Math.min(match.start, area.value.length));
+      range.setEnd(text, Math.min(match.end, area.value.length));
+      for (const rect of Array.from(range.getClientRects())) if (rect.width && rect.height) boxes.push({
+        x: (rect.left - origin.left) / scale, y: (rect.top - origin.top) / scale,
+        width: rect.width / scale, height: rect.height / scale, active: index === active,
+      });
+    });
+    scroll();
   };
-  sync();
-  area.addEventListener("scroll", sync);
-  const observer = typeof ResizeObserver !== "undefined" && ResizeObserver ? new ResizeObserver(sync) : undefined;
+  document.body.appendChild(mirror);
+  measure();
+  area.addEventListener("scroll", scroll);
+  const observer = typeof ResizeObserver !== "undefined" && ResizeObserver ? new ResizeObserver(measure) : undefined;
   observer?.observe(area);
-  return () => { area.removeEventListener("scroll", sync); observer?.disconnect(); };
+  return () => { area.removeEventListener("scroll", scroll); observer?.disconnect(); mirror.remove(); };
 }
 
 /** Select and reveal a source match, accounting for soft-wrapped textarea lines. */
@@ -206,17 +233,18 @@ export function revealSourceMatch(input: unknown, start: number, end: number, fo
   const mirror = document.createElement("div");
   try {
     const computed = window.getComputedStyle(area);
-    for (const property of ["boxSizing", "fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "tabSize",
-      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "borderTopWidth", "borderRightWidth", "borderBottomWidth", "borderLeftWidth", "textIndent"]) {
+    for (const property of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "tabSize",
+      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "textIndent"]) {
       mirror.style[property] = computed[property];
     }
     Object.assign(mirror.style, { position: "fixed", visibility: "hidden", pointerEvents: "none", left: "-10000px", top: "0",
-      width: area.getBoundingClientRect().width + "px", whiteSpace: area.getAttribute("wrap") === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word" });
+      boxSizing: "border-box", width: area.clientWidth + "px", whiteSpace: area.getAttribute("wrap") === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word" });
     mirror.appendChild(document.createTextNode(area.value.slice(0, start)));
     const marker = document.createElement("span"); marker.textContent = area.value.slice(start, end) || " ";
     mirror.appendChild(marker); document.body.appendChild(mirror);
     const rect = marker.getBoundingClientRect(), origin = mirror.getBoundingClientRect();
-    area.scrollTop = Math.max(0, rect.top - origin.top - area.clientHeight / 3);
-    area.scrollLeft = Math.max(0, rect.left - origin.left - area.clientWidth / 3);
+    const scale = origin.width / area.clientWidth || 1;
+    area.scrollTop = Math.max(0, (rect.top - origin.top) / scale - area.clientHeight / 3);
+    area.scrollLeft = Math.max(0, (rect.left - origin.left) / scale - area.clientWidth / 3);
   } finally { mirror.remove(); }
 }

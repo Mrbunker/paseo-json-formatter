@@ -3,12 +3,12 @@ import { createPortal } from "react-dom";
 import { FlatList, TextInput, View, type ViewProps } from "react-native";
 import { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X } from "lucide-react";
+  Maximize2, MessageSquarePlus, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X } from "lucide-react";
 
 export { FlatList, TextInput };
 const icons = { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X };
+  Maximize2, MessageSquarePlus, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X };
 export function Icon({ name, size = 16, color }: { name: string; size?: number; color?: string }) {
   const Component = icons[name as keyof typeof icons] ?? Braces;
   return <Component size={size} color={color} aria-hidden="true" style={{ flexShrink: 0 }} />;

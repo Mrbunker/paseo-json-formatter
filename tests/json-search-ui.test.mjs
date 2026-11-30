@@ -94,7 +94,7 @@ test('web JSON uses ordinary row containers and live highlights survive result u
   await act(async () => ref.current.openSearch()); assert.equal(states.at(-1), true);
   await act(async () => renderer.root.findByType('TextInput').props.onChangeText('foo'));
   assert.ok(counter(renderer, '1 / 2'));
-  assert.ok(renderer.root.findAllByType('Text').some((node) => node.props.style?.backgroundColor === '#0055aa55'));
+  assert.ok(renderer.root.findAllByType('Text').some((node) => node.props.style?.backgroundColor === '#0055aa66'));
   await act(async () => button(renderer, 'Next match').props.onPress());
   await act(async () => renderer.update(React.createElement(JsonViewer, { text: JSON.stringify({ first: 'foo' }, null, 2), theme, ref, onSearchOpenChange })));
   assert.equal(renderer.root.findByType('TextInput').props.value, 'foo');
