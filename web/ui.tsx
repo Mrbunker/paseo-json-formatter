@@ -3,12 +3,12 @@ import { createPortal } from "react-dom";
 import { FlatList, TextInput, View, type ViewProps } from "react-native";
 import { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, Route, Search, Table2, Trash2, UnfoldVertical, X } from "lucide-react";
+  Maximize2, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X } from "lucide-react";
 
 export { FlatList, TextInput };
 const icons = { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, Route, Search, Table2, Trash2, UnfoldVertical, X };
+  Maximize2, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X };
 export function Icon({ name, size = 16, color }: { name: string; size?: number; color?: string }) {
   const Component = icons[name as keyof typeof icons] ?? Braces;
   return <Component size={size} color={color} aria-hidden="true" style={{ flexShrink: 0 }} />;
@@ -38,7 +38,7 @@ function BrowserModal({ title, open, onOpenChange, children }: {
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) onOpenChange(false);
       }
     }}>
-    <div className="dialog-header"><span>{title}</span><button aria-label="Close" onClick={() => onOpenChange(false)}><X size={18} /></button></div>
+    <div className="dialog-header"><span>{title}</span><button className="chrome-button" aria-label="Close" onClick={() => onOpenChange(false)}><X size={14} /></button></div>
     {children}
   </dialog>, document.body);
 }

@@ -1,11 +1,14 @@
 import { useEffect, useMemo, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { View } from "react-native";
-import { Braces, CodeXml, Moon, Sun } from "lucide-react";
+import { Braces, CodeXml } from "lucide-react";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { JsonPanel } from "../client/json-panel";
+import { ToolbarButton } from "../client/toolbar-button";
 import { LocaleProvider } from "./runtime";
 import { ToastProvider } from "./ui";
+import { themes } from "./theme";
+import { LanguagePicker } from "./language-picker";
 import "./style.css";
 
 function useMedia(query: string) {
@@ -26,12 +29,19 @@ function App() {
   const dark = darkOverride ?? systemDark;
   const [locale, setLocale] = useState(() => navigator.language.startsWith("zh") ? "zh-CN" : "en");
   const zh = locale === "zh-CN";
+  const theme = dark ? themes.dark : themes.light;
   const [notice, setNotice] = useState("");
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    document.querySelector('meta[name="theme-color"]')?.setAttribute("content", theme.colors.surface0);
+    for (const [property, value] of Object.entries({ surface: theme.colors.surface0, raised: theme.colors.surface1,
+      hover: theme.colors.surface2, fg: theme.colors.foreground, muted: theme.colors.foregroundMuted,
+      border: theme.colors.border, accent: theme.colors.accent })) {
+      document.documentElement.style.setProperty(`--${property}`, value);
+    }
     document.title = `${zh ? "JSON 格式化" : "JSON formatter"} · Paseo`;
-  }, [locale, dark, zh]);
+  }, [locale, dark, zh, theme]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(""), 5000);
@@ -42,31 +52,22 @@ function App() {
     // Browser clipboard access starts with the user's Paste action.
     state: { clipboardReadAttempted: true }, setState() {}, setModified() {},
   }), []);
-  const theme: PluginWorkspacePanelProps["theme"] = { colors: {
-    surface0: dark ? "#0d1117" : "#ffffff", surface1: dark ? "#161b22" : "#f6f8fa",
-    surface2: dark ? "#21262d" : "#eaeef2", border: dark ? "#30363d" : "#d0d7de",
-    foreground: dark ? "#e6edf3" : "#1f2328", foregroundMuted: dark ? "#8b949e" : "#656d76",
-    accent: dark ? "#58a6ff" : "#0969da", accentForeground: "#ffffff",
-    statusSuccess: dark ? "#3fb950" : "#1a7f37", statusWarning: "#bf8700", statusDanger: dark ? "#f85149" : "#cf222e",
-  } };
   return <LocaleProvider locale={locale}><ToastProvider value={toast}>
     <header className="page-header">
-      <div className="brand"><Braces size={23} /><h1>{zh ? "JSON 格式化" : "JSON formatter"}</h1><span className="byline">Paseo</span></div>
+      <div className="brand"><Braces size={14} /><h1>{zh ? "JSON 格式化" : "JSON formatter"}</h1></div>
       <nav aria-label={zh ? "页面设置" : "Page settings"}>
-        <select aria-label={zh ? "语言" : "Language"} value={locale} onChange={(event) => setLocale(event.target.value)}>
-          <option value="en">English</option><option value="zh-CN">简体中文</option>
-        </select>
-        <button aria-label={zh ? (dark ? "切换浅色主题" : "切换深色主题") : (dark ? "Use light theme" : "Use dark theme")}
-          onClick={() => setDarkOverride(!dark)}>{dark ? <Sun size={18} /> : <Moon size={18} />}</button>
-        <a href="https://github.com/Mrbunker/paseo-json-formatter" target="_blank" rel="noopener noreferrer" aria-label="GitHub"><CodeXml size={18} /></a>
+        <LanguagePicker locale={locale} onChange={setLocale} />
+        <ToolbarButton theme={theme} compact={false} icon={dark ? "Sun" : "Moon"}
+          label={zh ? (dark ? "切换浅色主题" : "切换深色主题") : (dark ? "Use light theme" : "Use dark theme")}
+          onPress={() => setDarkOverride(!dark)} />
+        <a className="chrome-button" href="https://github.com/Mrbunker/paseo-json-formatter" target="_blank" rel="noopener noreferrer" aria-label="GitHub" title="GitHub"><CodeXml size={14} /></a>
       </nav>
     </header>
     <main className="formatter"><View style={{ flex: 1, minHeight: 0 }}>
       <JsonPanel theme={theme} layout={{ compact, platform: "web" }} tab={tab} host={{ id: "browser", label: "Browser" }}
         workspaceId="browser" params={{}} revision={0} context="workspace" />
     </View></main>
-    <footer>{zh ? "内容仅在当前浏览器处理，不上传、不保存。" : "Processed in your browser. Your JSON is never uploaded or saved."}</footer>
-    {notice ? <div role="alert" className="toast">{notice}<button aria-label={zh ? "关闭" : "Dismiss"} onClick={() => setNotice("")}>×</button></div> : null}
+    {notice ? <div role="alert" className="toast">{notice}<button className="chrome-button" aria-label={zh ? "关闭" : "Dismiss"} onClick={() => setNotice("")}>×</button></div> : null}
   </ToastProvider></LocaleProvider>;
 }
 
