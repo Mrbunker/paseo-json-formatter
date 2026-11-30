@@ -10,6 +10,7 @@ import { ToastProvider } from "./ui";
 import { themes } from "./theme";
 import { LanguagePicker } from "./language-picker";
 import { DEMO_JSON, demoEnabled } from "./demo-json";
+import { createToastApi, type ToastNotice } from "./toast";
 import "./style.css";
 
 function useMedia(query: string) {
@@ -32,7 +33,7 @@ function App() {
   const [locale, setLocale] = useState(() => navigator.language.startsWith("zh") ? "zh-CN" : "en");
   const zh = locale === "zh-CN";
   const theme = dark ? themes.dark : themes.light;
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<ToastNotice | null>(null);
   useEffect(() => {
     document.documentElement.lang = locale;
     document.documentElement.dataset.theme = dark ? "dark" : "light";
@@ -46,10 +47,10 @@ function App() {
   }, [locale, dark, zh, theme]);
   useEffect(() => {
     if (!notice) return;
-    const timer = setTimeout(() => setNotice(""), 5000);
+    const timer = setTimeout(() => setNotice(null), notice.durationMs);
     return () => clearTimeout(timer);
   }, [notice]);
-  const toast = useMemo(() => ({ error: setNotice }), []);
+  const toast = useMemo(() => createToastApi(setNotice), []);
   const tab = useMemo<PluginWorkspacePanelProps["tab"]>(() => ({
     // Browser clipboard access starts with the user's Paste action.
     state: { clipboardReadAttempted: true }, setState() {}, setModified() {},
@@ -69,7 +70,7 @@ function App() {
       <JsonPanel theme={theme} layout={{ compact, platform: "web" }} tab={tab} host={{ id: "browser", label: "Browser" }}
         workspaceId="browser" params={{}} revision={0} context="workspace" initialSource={initialSource} />
     </View></main>
-    {notice ? <div role="alert" className="toast">{notice}<button className="chrome-button" aria-label={zh ? "关闭" : "Dismiss"} onClick={() => setNotice("")}>×</button></div> : null}
+    {notice ? <div role={notice.variant === "error" ? "alert" : "status"} className="toast">{notice.message}<button className="chrome-button" aria-label={zh ? "关闭" : "Dismiss"} onClick={() => setNotice(null)}>×</button></div> : null}
   </ToastProvider></LocaleProvider>;
 }
 

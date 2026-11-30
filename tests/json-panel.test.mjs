@@ -14,7 +14,7 @@ import * as tables from '../shared/json-table.ts';
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const require = createRequire(import.meta.url);
 const en = JSON.parse(readFileSync(new URL('../client/locales/en.json', import.meta.url), 'utf8'));
-const t = (key) => en[key] ?? key;
+const t = (key) => key.split('.').reduce((value, part) => value?.[part], en) ?? key;
 
 test('panel search buttons reflect child state, headers cover search bars, and formatting retains the viewer', async () => {
   const timers = new Map(); let timerId = 0, viewerMounts = 0, renderer; const notices = [];
@@ -29,7 +29,7 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   const mocks = {
     'react-native': { Text: 'Text', View: 'View', ScrollView: 'ScrollView' },
     '@getpaseo/plugin/client': { useTranslation: () => ({ t, locale: 'en' }) },
-    '@getpaseo/plugin/client/ui': { Icon: 'Icon', copyText: async () => {}, useToast: () => ({ error: (message) => notices.push(message) }) },
+    '@getpaseo/plugin/client/ui': { Icon: 'Icon', copyText: async () => {}, useToast: () => ({ show: (message) => notices.push(message), error: (message) => notices.push(message) }) },
     './source-editor': { SourceEditor: SearchSurface }, './json-viewer': { JsonViewer: SearchSurface },
     './json-table': { JsonTable: 'JsonTable' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' },
     './messages': { messages: {} }, './web': { bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },

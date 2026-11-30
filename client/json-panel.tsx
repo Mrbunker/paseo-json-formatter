@@ -36,7 +36,6 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
   const arraysAvailable = useMemo(() => result ? hasJsonArray(result.value) : false, [result]);
   const showTable = viewMode === "table" && arraysAvailable;
   const [error, setError] = useState<FormatterError | null>(null);
-  const [notice, setNotice] = useState<"clipboardEmpty" | FormatterError | null>(null);
   const [reading, setReading] = useState(false);
   const [pending, setPending] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -75,7 +74,6 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
   const updateSource = (text: string) => {
     sourceVersion.current++;
     setSource(text);
-    setNotice(null);
   };
   useEffect(() => {
     const saved = tab.state;
@@ -116,15 +114,14 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
   async function paste() {
     const version = sourceVersion.current;
     setReading(true);
-    setNotice(null);
     try {
       const text = await readClipboardText();
       if (!mounted.current || sourceVersion.current !== version) return;
-      if (!text.trim()) { setNotice("clipboardEmpty"); return; }
+      if (!text.trim()) { toast.show(t("notices.clipboardEmpty"), { variant: "info" }); return; }
       updateSource(text);
     } catch (cause) {
       if (mounted.current && sourceVersion.current === version) {
-        setNotice(toFormatterError(cause));
+        toast.error(errorText(toFormatterError(cause)));
         input.current?.focus();
       }
     } finally { if (mounted.current) setReading(false); }
@@ -144,7 +141,7 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
     } finally { copying.current = false; }
   }
   async function askAgent() {
-    if (!onAskAgent) { toast.error(t("paseoOnly")); return; }
+    if (!onAskAgent) { toast.show(t("paseoOnly"), { variant: "info" }); return; }
     if (!result || pending || askingRef.current) return;
     askingRef.current = true;
     setAskStage("creatingAgent");
@@ -215,10 +212,6 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
     </View>
   </View>;
   return <View ref={root} accessibilityLanguage={locale} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
-    {notice ? <View style={{ paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 1, borderBottomColor: colors.border, flexDirection: "row", alignItems: "flex-start", gap: 8 }}>
-      <Icon name="Info" size={14} color={colors.foregroundMuted} />
-      <Text accessibilityLiveRegion="polite" style={{ ...metadataStyle, flex: 1, lineHeight: 18 }}>{typeof notice === "string" ? t(`notices.${notice}`) : errorText(notice)}</Text>
-    </View> : null}
     {layout.compact ? <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">{editors}</ScrollView> : editors}
     <View style={{ height: layout.compact ? 44 : 36, flexShrink: 0, paddingHorizontal: 12, flexDirection: "row",
       alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, zIndex: 10 }}>
