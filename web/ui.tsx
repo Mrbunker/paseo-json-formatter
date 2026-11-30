@@ -4,12 +4,12 @@ import { FlatList, TextInput, View, type ViewProps } from "react-native";
 import type { ToastApi } from "@getpaseo/plugin/client/ui";
 import { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, MessageSquarePlus, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X } from "lucide-react";
+  Maximize2, MessageSquarePlus, Moon, Route, Search, SendHorizontal, Sparkles, Sun, Table2, Trash2, Undo2, UnfoldVertical, X } from "lucide-react";
 
 export { FlatList, TextInput };
 const icons = { Binary, Braces, Check, ChevronDown, ChevronRight, ChevronUp, CircleAlert, Clipboard, ClipboardPaste,
   Copy, ExternalLink, FileJson, FoldVertical, GripVertical, IndentDecrease, IndentIncrease, Info, ListTree,
-  Maximize2, MessageSquarePlus, Moon, Route, Search, Sun, Table2, Trash2, UnfoldVertical, X };
+  Maximize2, MessageSquarePlus, Moon, Route, Search, SendHorizontal, Sparkles, Sun, Table2, Trash2, Undo2, UnfoldVertical, X };
 export function Icon({ name, size = 16, color }: { name: string; size?: number; color?: string }) {
   const Component = icons[name as keyof typeof icons] ?? Braces;
   return <Component size={size} color={color} aria-hidden="true" style={{ flexShrink: 0 }} />;

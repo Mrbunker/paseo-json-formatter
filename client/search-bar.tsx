@@ -4,6 +4,7 @@ import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
 import { useTranslation, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import { ToolbarButton } from "./toolbar-button";
 import { messages } from "./messages";
+import { paneInputStyle } from "./pane-input-style";
 
 export function SearchBar({ theme, inputRef, placeholder, query, current, total, onChange, navigate, close }: {
   theme: PluginWorkspacePanelProps["theme"]; inputRef: Ref<NativeTextInput>; placeholder: string;
@@ -18,8 +19,7 @@ export function SearchBar({ theme, inputRef, placeholder, query, current, total,
       placeholderTextColor={colors.foregroundMuted} value={query} onChangeText={onChange}
       autoCapitalize="none" autoCorrect={false} selectTextOnFocus returnKeyType="search"
       onSubmitEditing={Platform.OS !== "web" ? () => navigate(1) : undefined}
-      style={{ flex: 1, minWidth: 0, fontSize: 12, height: 28, paddingHorizontal: 6, color: colors.foreground,
-        outlineWidth: 0, backgroundColor: colors.surface1, borderRadius: 4 }} />
+      style={paneInputStyle(colors)} />
     <Text accessibilityLiveRegion="polite" style={{ color: colors.foregroundMuted, fontSize: 11 }}>{query && !total ? t("noMatches") :
       t("searchCount", { current: total ? current + 1 : 0, total })}</Text>
     <ToolbarButton theme={theme} compact={false} icon="ChevronUp" label={t("previousMatch")} disabled={!total} onPress={() => navigate(-1)} />

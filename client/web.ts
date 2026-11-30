@@ -144,6 +144,23 @@ export function bindJsonSearchKeys(input: unknown, navigate: (direction: number)
   return () => element.removeEventListener("keydown", key);
 }
 
+/** Leave search/request fields' own undo/redo alone; route document edits to one history. */
+export function bindJsonUndoShortcut(root: unknown, undo: () => boolean, redo?: () => boolean): () => void {
+  if (Platform.OS !== "web" || !root) return () => {};
+  const element = root as WebElement;
+  if (typeof element.addEventListener !== "function") return () => {};
+  const key = (event: WebEvent) => {
+    const keyboard = event as FindEvent;
+    if (keyboard.key?.toLowerCase() !== "z" || !(keyboard.metaKey || keyboard.ctrlKey) || keyboard.altKey) return;
+    if (!event.target || !element.contains(event.target)) return;
+    const field = event.target.closest?.('input,textarea,[contenteditable="true"]');
+    if (field && field.getAttribute("data-testid") !== "paseo-json-source") return;
+    if (keyboard.shiftKey ? redo?.() : undo()) { keyboard.preventDefault(); keyboard.stopPropagation?.(); }
+  };
+  document.addEventListener("keydown", key, true);
+  return () => document.removeEventListener("keydown", key, true);
+}
+
 export function bindTableColumnGrip(root: unknown, adjust: (direction: number) => void): () => void {
   if (Platform.OS !== "web" || !root) return () => {};
   const element = root as WebElement & { style?: { cursor: string } };

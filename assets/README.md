@@ -1,9 +1,7 @@
 # Listing images
 
-The screenshots show the standalone web preview, which renders the same JSON panel and views as the Paseo plugin. They use fictional sample data, with no account, workspace or conversation details. Agent creation is available only inside Paseo.
+The screenshots were supplied by the author and show the plugin inside the Paseo desktop app with demo JSON. The original PNG files are preserved without resizing or recompression. Both the repository README and the manifest list the light screenshot first and the dark screenshot second.
 
-Screenshots are captured directly as PNG at 2× device pixel ratio, using a compact desktop viewport so text remains legible when displayed in the repository README. They are not enlarged from existing images. The README links each preview to its full-resolution image.
-
-- `screenshot-tree.png`: decoded nested JSON and a node context menu with copy path, value and standalone JSON actions in the light theme.
-- `screenshot-table.png`: array table with flattened object columns in the light theme.
+- `screenshot-tree.png`: light theme, JSON tree, AI editing input, search and the node copy menu.
+- `screenshot-table.png`: dark theme, array table and the workspace tab menu.
 - `icon.png`: JSON braces on the default Paseo green background.

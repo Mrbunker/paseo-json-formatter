@@ -31,7 +31,7 @@ async function mount({ recent = true, providers = [], readiness } = {}) {
         providers: { waitForReady: () => { providerReads++; return readiness ?? Promise.resolve({ entries: providers }); } },
       }),
     },
-    '../shared/json-attachment': attachments, './messages': { messages: {} }, './json-panel': { JsonPanel: 'JsonPanel' },
+    './ai-edit': { editWithAi() {} }, '../shared/json-attachment': attachments, './messages': { messages: {} }, './json-panel': { JsonPanel: 'JsonPanel' },
   };
   const module = { exports: {} };
   vm.runInNewContext(code, { module, exports: module.exports, require: (id) => mocks[id] ?? require(id),

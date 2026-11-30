@@ -74,7 +74,6 @@
   "searchJson": "Search JSON",
   "chooseArrayPrompt": "Choose the array you want to view as a table.",
   "openArray": "Open {{path}}",
-  "selectCellHint": "Select a cell to see its path. Drag column grips to resize.",
   "viewDetails": "View details {{path}}",
   "resizeColumn": "Resize column {{column}}",
   "searchSource": "Search original JSON",
@@ -88,5 +87,19 @@
   "jsonAttachment": "JSON reference",
   "creatingAgent": "Creating…",
   "attachingJson": "Attaching JSON…",
-  "openingAgent": "Opening…"
+  "openingAgent": "Opening…",
+  "aiEdit": "AI edit",
+  "aiEditing": "Editing…",
+  "aiInstruction": "Describe how to change this JSON",
+  "applyAiEdit": "Apply AI edit",
+  "cancelAiEdit": "Cancel AI edit",
+  "closeAiEdit": "Close AI edit",
+  "undoEdit": "Undo edit (⌘Z / Ctrl+Z)",
+  "aiPaseoOnly": "AI editing is only available in Paseo.",
+  "aiSourceChanged": "The JSON changed while AI was editing. Your changes were kept; retry with the current document.",
+  "aiNoChanges": "The model returned the same JSON.",
+  "aiEditFailed": "Could not edit JSON. The original was kept. Try again.",
+  "aiInvalidResult": "The model did not return valid, complete JSON. The original was kept.",
+  "aiNoModel": "No metadata model is available. Check Paseo’s metadata generation settings.",
+  "aiTimeout": "AI editing timed out. The original was kept."
 }

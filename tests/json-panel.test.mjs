@@ -1,3 +1,4 @@
+import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -10,6 +11,8 @@ import * as formatter from '../shared/format-json.ts';
 import * as clipboard from '../shared/clipboard-json.ts';
 import * as errors from '../shared/errors.ts';
 import * as tables from '../shared/json-table.ts';
+import * as editHistory from '../shared/edit-history.ts';
+import * as aiEdit from '../shared/ai-edit.ts';
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 const require = createRequire(import.meta.url);
@@ -29,11 +32,11 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   const mocks = {
     'react-native': { Text: 'Text', View: 'View', ScrollView: 'ScrollView' },
     '@getpaseo/plugin/client': { useTranslation: () => ({ t, locale: 'en' }) },
-    '@getpaseo/plugin/client/ui': { Icon: 'Icon', copyText: async () => {}, useToast: () => ({ show: (message) => notices.push(message), error: (message) => notices.push(message) }) },
+    '@getpaseo/plugin/client/ui': { TextInput: 'TextInput', Icon: 'Icon', copyText: async () => {}, useToast: () => ({ show: (message) => notices.push(message), error: (message) => notices.push(message) }) },
     './source-editor': { SourceEditor: SearchSurface }, './json-viewer': { JsonViewer: SearchSurface },
     './json-table': { JsonTable: 'JsonTable' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' },
-    './messages': { messages: {} }, './web': { bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },
-    '../shared/format-json': formatter, '../shared/clipboard-json': clipboard, '../shared/errors': errors, '../shared/json-table': tables,
+    './pane-input-style': inputStyle, './messages': { messages: {} }, './web': { bindJsonUndoShortcut: () => () => {}, bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },
+    '../shared/edit-history': editHistory, '../shared/ai-edit': aiEdit, '../shared/format-json': formatter, '../shared/clipboard-json': clipboard, '../shared/errors': errors, '../shared/json-table': tables,
   };
   const code = ts.transpileModule(readFileSync(new URL('../client/json-panel.tsx', import.meta.url), 'utf8'), {
     compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 },

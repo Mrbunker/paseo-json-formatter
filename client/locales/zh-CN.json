@@ -74,7 +74,6 @@
   "searchJson": "搜索 JSON",
   "chooseArrayPrompt": "请选择要以表格查看的数组。",
   "openArray": "打开 {{path}}",
-  "selectCellHint": "选中单元格查看路径，拖动列边缘调整宽度。",
   "viewDetails": "查看详情 {{path}}",
   "resizeColumn": "调整 {{column}} 列宽",
   "searchSource": "搜索原始 JSON",
@@ -88,5 +87,19 @@
   "jsonAttachment": "JSON 引用",
   "creatingAgent": "创建会话…",
   "attachingJson": "添加 JSON 引用…",
-  "openingAgent": "打开会话…"
+  "openingAgent": "打开会话…",
+  "aiEdit": "AI 编辑",
+  "aiEditing": "编辑中…",
+  "aiInstruction": "描述你想如何修改这份 JSON",
+  "applyAiEdit": "执行 AI 编辑",
+  "cancelAiEdit": "取消 AI 编辑",
+  "closeAiEdit": "关闭 AI 编辑",
+  "undoEdit": "撤回编辑（⌘Z / Ctrl+Z）",
+  "aiPaseoOnly": "AI 编辑仅支持 Paseo 环境。",
+  "aiSourceChanged": "等待期间 JSON 已被修改，已保留你的编辑，请基于当前内容重试。",
+  "aiNoChanges": "模型没有修改 JSON。",
+  "aiEditFailed": "AI 编辑失败，原文已保留，请重试。",
+  "aiInvalidResult": "模型未返回有效的完整 JSON，原文已保留。",
+  "aiNoModel": "没有可用的 metadata 模型，请检查 Paseo 的 Metadata generation 设置。",
+  "aiTimeout": "AI 编辑超时，原文已保留。"
 }

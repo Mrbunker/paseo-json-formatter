@@ -19,6 +19,38 @@ function root(target) {
     getBoundingClientRect() { return { left: 0, top: 0, width: this.visible ? 400 : 0, height: 300 }; },
     addEventListener: (name, fn) => handlers.set(name, fn), removeEventListener: (name) => handlers.delete(name) };
 }
+test('document Undo uses Ctrl/Cmd+Z without intercepting search, request or other panels', () => {
+  const adapter = setup();
+  const field = { getAttribute: () => 'paseo-json-source' };
+  const source = { closest: () => field }, other = { closest: () => ({ getAttribute: () => null }) };
+  const panel = root(source); panel.contains = (target) => target === source || target === other;
+  let undos = 0, prevented = 0;
+  const stop = adapter.bindJsonUndoShortcut(panel, () => { undos++; return true; });
+  const event = (target, options = {}) => ({ key: 'z', ctrlKey: true, target, preventDefault: () => prevented++, ...options });
+  adapter.handlers.get('keydown')(event(source));
+  adapter.handlers.get('keydown')(event(source, { ctrlKey: false, metaKey: true }));
+  adapter.handlers.get('keydown')(event(other));
+  adapter.handlers.get('keydown')(event({}));
+  adapter.handlers.get('keydown')(event(source, { shiftKey: true }));
+  assert.equal(undos, 2); assert.equal(prevented, 2);
+  stop(); assert.equal(adapter.handlers.size, 0);
+});
+test('Cmd/Ctrl+Shift+Z routes to redo and leaves unrelated fields alone', () => {
+  const adapter = setup();
+  const source = { closest: () => ({ getAttribute: () => 'paseo-json-source' }) };
+  const search = { closest: () => ({ getAttribute: () => null }) };
+  const panel = root(source); panel.contains = (target) => target === source || target === search;
+  let undos = 0, redos = 0, prevented = 0, available = true;
+  const stop = adapter.bindJsonUndoShortcut(panel, () => { undos++; return true; }, () => { if (!available) return false; redos++; return true; });
+  const key = (target, options = {}) => ({ key: 'Z', metaKey: true, shiftKey: true, target, preventDefault: () => prevented++, ...options });
+  adapter.handlers.get('keydown')(key(source));
+  adapter.handlers.get('keydown')(key(source, { metaKey: false, ctrlKey: true }));
+  adapter.handlers.get('keydown')(key(search));
+  adapter.handlers.get('keydown')(key({}));
+  available = false; adapter.handlers.get('keydown')(key(source));
+  assert.equal(undos, 0); assert.equal(redos, 2); assert.equal(prevented, 2);
+  stop();
+});
 test('Cmd/Ctrl+F routes to the focused or last-used visible plugin panel and avoids external inputs', () => {
   const adapter = setup(); const leftTarget = {}, rightTarget = {};
   const left = root(leftTarget), right = root(rightTarget); let opens = [], prevented = 0;

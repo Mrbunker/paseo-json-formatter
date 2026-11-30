@@ -182,7 +182,7 @@ export function JsonTable({ text, theme, compact }: Props) {
     </View>
     {array && model.rows.length ? <View style={{ minHeight: 28, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8,
       borderTopWidth: 1, borderTopColor: colors.border }}>
-      <Text numberOfLines={1} style={{ flex: 1, fontSize: 11, color: colors.foregroundMuted }}>{selectedValue ? jsonNodePath(selectedValue) : selectedCell === null ? t("selectCellHint") : t("missingValue")}</Text>
+      <Text numberOfLines={1} style={{ flex: 1, fontSize: 11, color: colors.foregroundMuted }}>{selectedValue ? jsonNodePath(selectedValue) : selectedCell === null ? "" : t("missingValue")}</Text>
       {selectedValue ? <Pressable accessibilityRole="button" accessibilityLabel={t("viewDetails", { path: jsonNodePath(selectedValue) })}
         onPress={() => setDetail(selectedValue)} style={{ width: 28, height: 28, alignItems: "center", justifyContent: "center", outlineWidth: 0 }}>
         <Icon name="Maximize2" size={12} color={colors.foregroundMuted} />

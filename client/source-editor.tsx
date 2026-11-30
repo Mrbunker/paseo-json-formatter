@@ -75,7 +75,7 @@ export function SourceEditor({ value, onChangeText, theme, ref, onSearchOpenChan
         {highlightRects.map((rect, i) => <View key={i} style={{ position: "absolute", left: rect.x, top: rect.y,
           width: rect.width, height: rect.height, backgroundColor: searchHighlightColor(colors.accent, "#80808055", rect.active ? 0.4 : 0.2) }} />)}
       </View> : null}
-      <TextInput ref={editor} accessibilityLabel={t("source")} multiline value={value} onChangeText={onChangeText}
+      <TextInput ref={editor} testID="paseo-json-source" accessibilityLabel={t("source")} multiline value={value} onChangeText={onChangeText}
         placeholder={t("sourcePlaceholder")} placeholderTextColor={colors.foregroundMuted} autoCapitalize="none" autoCorrect={false}
         spellCheck={false} textAlignVertical="top" onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         style={{ flex: 1, minHeight: 0, position: "relative", zIndex: 1, paddingHorizontal: 16, paddingVertical: 12, color: colors.foreground, backgroundColor: "transparent",

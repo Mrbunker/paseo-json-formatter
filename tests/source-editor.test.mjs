@@ -1,3 +1,4 @@
+import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -16,7 +17,7 @@ const t = (key, values = {}) => (en[key] ?? key).replace(/{{([^},]+)(?:, number)
 const mocks = {
   'react-native': { Platform: { OS: 'ios' }, Text: 'Text', TextInput: 'TextInput', View: 'View' },
   '@getpaseo/plugin/client': { useTranslation: () => ({ t }) }, '@getpaseo/plugin/client/ui': { Icon: 'Icon', TextInput: 'TextInput' },
-  '../shared/json-search': searches, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './messages': { messages: {} },
+  '../shared/json-search': searches, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './messages': { messages: {} },
   './web': { bindJsonSearchKeys: () => () => {}, bindJsonFindShortcut: () => () => {}, bindSourceHighlights: (input, matches, active, render) => { render(matches.map((match, i) => ({ x: match.start, y: 0, width: match.end - match.start, height: 14, active: i === active }))); return () => {}; }, revealSourceMatch() {} },
 };
 mocks['../shared/search-highlight'] = highlight;

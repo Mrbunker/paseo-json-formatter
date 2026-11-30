@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 import { useTranslation, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
-import { copyText, Icon, useToast } from "@getpaseo/plugin/client/ui";
+import { copyText, Icon, TextInput, useToast } from "@getpaseo/plugin/client/ui";
 import { SourceEditor, type SourceEditorHandle } from "./source-editor";
 import { JsonTable } from "./json-table";
 import { hasJsonArray } from "../shared/json-table";
@@ -10,20 +10,31 @@ import { ToolbarButton } from "./toolbar-button";
 import { clipboardJson } from "../shared/clipboard-json";
 import { formatJson, type FormatResult } from "../shared/format-json";
 import { messages } from "./messages";
+import { EditHistory } from "../shared/edit-history";
+import { validateAiJson } from "../shared/ai-edit";
+import { paneInputStyle } from "./pane-input-style";
 import { toFormatterError, type FormatterError } from "../shared/errors";
-import { bindJsonFindShortcut, readClipboardText } from "./web";
+import { bindJsonFindShortcut, bindJsonUndoShortcut, readClipboardText } from "./web";
 
 
 export type AskAgentStage = "creatingAgent" | "attachingJson" | "openingAgent";
 
-export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }: PluginWorkspacePanelProps & {
+export function JsonPanel({ theme, layout, tab, onAskAgent, onAiEdit, initialSource = "" }: PluginWorkspacePanelProps & {
   onAskAgent?(text: string, onProgress?: (stage: AskAgentStage) => void): Promise<void>;
+  onAiEdit?(text: string, instruction: string, signal: AbortSignal): Promise<string>;
   initialSource?: string;
 }) {
   const { t, locale } = useTranslation(messages);
   const colors = theme.colors;
   const toast = useToast();
   const [source, setSource] = useState(initialSource);
+  const sourceText = useRef(initialSource);
+  const history = useRef(new EditHistory());
+  const [hasAiUndo, setHasAiUndo] = useState(false);
+  const [aiOpen, setAiOpen] = useState(false);
+  const [instruction, setInstruction] = useState("");
+  const [aiEditing, setAiEditing] = useState(false);
+  const aiRequest = useRef<AbortController | null>(null);
   const [sourceSearchOpen, setSourceSearchOpen] = useState(false);
   const [resultSearchOpen, setResultSearchOpen] = useState(false);
   const [parseScalars, setParseScalars] = useState(false);
@@ -68,13 +79,36 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
     mounted.current = true;
     return () => {
       mounted.current = false;
+      aiRequest.current?.abort();
       if (copiedReset.current) clearTimeout(copiedReset.current);
     };
   }, []);
-  const updateSource = (text: string) => {
+  const updateSource = (text: string, kind = "typing") => {
+    history.current.push(sourceText.current, text, kind);
+    sourceText.current = text;
     sourceVersion.current++;
     setSource(text);
+    setHasAiUndo(history.current.hasAiEdit);
   };
+  const undo = useCallback(() => {
+    const text = history.current.undo(sourceText.current);
+    if (text === undefined) return false;
+    sourceText.current = text;
+    sourceVersion.current++;
+    setSource(text);
+    setHasAiUndo(history.current.hasAiEdit);
+    return true;
+  }, []);
+  const redo = useCallback(() => {
+    const text = history.current.redo(sourceText.current);
+    if (text === undefined) return false;
+    sourceText.current = text;
+    sourceVersion.current++;
+    setSource(text);
+    setHasAiUndo(history.current.hasAiEdit);
+    return true;
+  }, []);
+  useEffect(() => bindJsonUndoShortcut(root.current, undo, redo), [undo, redo]);
   useEffect(() => {
     const saved = tab.state;
     // Only a new tab reads automatically. Persist metadata, never clipboard content.
@@ -88,7 +122,7 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
     void request.then((text) => {
       if (!active || !mounted.current || sourceVersion.current !== version) return;
       const json = clipboardJson(text);
-      if (json !== null) updateSource(json);
+      if (json !== null) updateSource(json, "import");
     }).catch(() => {
       // Automatic reads are optional; manual Paste remains available if denied.
     }).finally(() => {
@@ -118,7 +152,7 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
       const text = await readClipboardText();
       if (!mounted.current || sourceVersion.current !== version) return;
       if (!text.trim()) { toast.show(t("notices.clipboardEmpty"), { variant: "info" }); return; }
-      updateSource(text);
+      updateSource(text, "import");
     } catch (cause) {
       if (mounted.current && sourceVersion.current === version) {
         toast.error(errorText(toFormatterError(cause)));
@@ -150,6 +184,36 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
     catch (cause) { if (mounted.current) toast.error(cause instanceof Error ? cause.message : t("askAgentFailed")); }
     finally { askingRef.current = false; if (mounted.current) setAsking(false); }
   }
+  function openAiEdit() {
+    if (!onAiEdit) { toast.show(t("aiPaseoOnly"), { variant: "info" }); return; }
+    setAiOpen((open) => !open);
+  }
+  async function aiEdit() {
+    if (!onAiEdit || !instruction.trim() || !result || pending || aiRequest.current) return;
+    const controller = new AbortController();
+    aiRequest.current = controller;
+    const version = sourceVersion.current;
+    setAiEditing(true);
+    try {
+      const reply = await onAiEdit(result.text, instruction.trim(), controller.signal);
+      if (!mounted.current || controller.signal.aborted) return;
+      if (sourceVersion.current !== version) { toast.show(t("aiSourceChanged"), { variant: "info" }); return; }
+      const edited = validateAiJson(reply);
+      if (edited === sourceText.current) { toast.show(t("aiNoChanges"), { variant: "info" }); return; }
+      updateSource(edited, "ai");
+      setInstruction("");
+    } catch (cause) {
+      if (mounted.current && !controller.signal.aborted) {
+        const key = cause instanceof Error ? cause.message : "";
+        toast.error(t(key === "aiNoModel" || key === "aiInvalidResult" || key === "aiTimeout" ? key : "aiEditFailed"));
+      }
+    } finally {
+      if (aiRequest.current === controller) {
+        aiRequest.current = null;
+        if (mounted.current) setAiEditing(false);
+      }
+    }
+  }
   const errorText = (error: FormatterError) => t(`errors.${error.code}`, { detail: error.detail });
   const buttonProps = { theme, compact: layout.compact };
   const headerStyle = {
@@ -164,15 +228,31 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }
         <Icon name="FileJson" size={14} color={colors.foregroundMuted} />
         <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 12, fontWeight: "500", flex: 1, minWidth: 0 }}>{t("source")}</Text>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}>
+          <ToolbarButton {...buttonProps} icon="Sparkles" label={t("aiEdit")}
+            selected={aiOpen} onPress={openAiEdit} />
           <ToolbarButton {...buttonProps} icon="Search" label={t("searchSource")} selected={sourceSearchOpen}
             onPress={() => { if (sourceSearchOpen) input.current?.closeSearch(); else requestSourceSearch(); }} />
           <ToolbarButton {...buttonProps} icon="ClipboardPaste" label={reading ? t("reading") : t("pasteClipboard")}
             onPress={() => { void paste(); }} disabled={reading} />
           <ToolbarButton {...buttonProps} icon="Trash2" label={t("clear")}
-            onPress={() => updateSource("")} disabled={!source} />
+            onPress={() => updateSource("", "clear")} disabled={!source} />
         </View>
       </View>
-      <SourceEditor ref={input} value={source} onChangeText={updateSource} theme={theme} onSearchOpenChange={setSourceSearchOpen} />
+      {aiOpen ? <View testID="paseo-json-ai-card" style={{ minHeight: 36, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6,
+        borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 4 }}>
+          <Icon name="Sparkles" size={14} color={colors.foregroundMuted} />
+          <TextInput accessibilityLabel={t("aiInstruction")} placeholder={t("aiInstruction")}
+            autoFocus value={instruction} onChangeText={setInstruction} editable={!aiEditing} maxLength={10000}
+            autoCapitalize="none" autoCorrect={false} returnKeyType="send" onSubmitEditing={() => { void aiEdit(); }}
+            placeholderTextColor={colors.foregroundMuted} style={paneInputStyle(colors)} />
+          <ToolbarButton {...buttonProps} icon="SendHorizontal" label={t(aiEditing ? "aiEditing" : "applyAiEdit")}
+            loading={aiEditing} disabled={!instruction.trim() || !result || pending} onPress={() => { void aiEdit(); }} />
+          <ToolbarButton {...buttonProps} icon="Undo2" label={t("undoEdit")} disabled={aiEditing || !hasAiUndo}
+            onPress={() => { undo(); input.current?.focus(); }} />
+          <ToolbarButton {...buttonProps} icon="X" label={t(aiEditing ? "cancelAiEdit" : "closeAiEdit")}
+            onPress={() => { aiRequest.current?.abort(); aiRequest.current = null; setAiEditing(false); setAiOpen(false); }} />
+      </View> : null}
+      <SourceEditor ref={input} value={source} onChangeText={(text) => updateSource(text)} theme={theme} onSearchOpenChange={setSourceSearchOpen} />
     </View>
     <View style={layout.compact ? { height: 1, backgroundColor: colors.border } : { width: 1, backgroundColor: colors.border }} />
     <View style={{ flex: layout.compact ? undefined : 1, height: layout.compact ? 320 : undefined, minWidth: 0 }}>

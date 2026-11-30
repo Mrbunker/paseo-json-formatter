@@ -5,6 +5,7 @@ import type { PluginAttachmentItem } from "@getpaseo/plugin";
 import { jsonAttachment } from "../shared/json-attachment";
 import { messages } from "./messages";
 import { JsonPanel, type AskAgentStage } from "./json-panel";
+import { editWithAi } from "./ai-edit";
 
 type PendingReference = { agentId: string; item: PluginAttachmentItem; onProgress?: (stage: AskAgentStage) => void; resolve(): void; reject(error: Error): void };
 
@@ -93,5 +94,11 @@ export function PaseoJsonPanel(props: PluginWorkspacePanelProps & {
     } finally { creating.current = false; }
   }, [directory, recent, templateComposer, paseo, props.workspaceId, props.navigation, t]);
 
-  return <JsonPanel {...props} onAskAgent={ask} />;
+  const edit = useCallback((text: string, instruction: string, signal: AbortSignal) => {
+    if (!directory) throw new Error("aiEditFailed");
+    return editWithAi(paseo, props.workspaceId, directory, text, instruction, signal,
+      recent ? { provider: recent.provider, model: recent.model ?? undefined, thinkingOptionId: recent.thinking ?? undefined } : undefined);
+  }, [paseo, props.workspaceId, directory, recent]);
+
+  return <JsonPanel {...props} onAskAgent={ask} onAiEdit={edit} />;
 }
