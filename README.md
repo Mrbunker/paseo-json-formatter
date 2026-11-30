@@ -1,5 +1,7 @@
 # Paseo JSON formatter
 
+在线使用：[JSON 格式化](https://mrbunker.github.io/paseo-json-formatter/)。网页复用插件的格式化、树形视图、数组表格和搜索功能，支持中英文及深浅主题，所有 JSON 仅在当前浏览器内处理。浏览器版通过点击粘贴按钮读取剪贴板，或直接使用系统粘贴。
+
 入口：workspace 顶部的 tab 加号 → **JSON 格式化**。
 
 - 新建 JSON tab 时自动读取一次剪贴板，内容是有效 JSON 时自动填入并格式化；无效、超限或读取失败时保持空白。
@@ -21,6 +23,18 @@ paseo plugin install /absolute/path/to/paseo-json-formatter
 # 修改后
 paseo plugin reload paseo-json-formatter
 ```
+
+独立网页开发与构建：
+
+```sh
+npm run dev
+npm run build
+npm run preview
+```
+
+网页入口位于 `web/`，Vite 将 Paseo 客户端接口替换为浏览器适配器，并使用 React Native Web 渲染现有 `client/` 组件。插件仍使用原有 Paseo 接口。构建产物位于 `dist/`，部署基础路径为 `/paseo-json-formatter/`。
+
+GitHub Pages 使用 `.github/workflows/pages.yml`：推送到 `main` 或手动运行工作流后，先执行类型检查、测试和网页构建，再自动部署。仓库 Settings → Pages 的 Source 设为 **GitHub Actions**。
 
 要求 Paseo >= 0.18.1，且已启用插件。剪贴板读取依赖客户端权限和浏览器安全上下文；移动端可在输入框中长按粘贴。读取失败会显示提示并聚焦输入框。
 
