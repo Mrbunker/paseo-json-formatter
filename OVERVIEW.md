@@ -5,7 +5,7 @@
 - Create an agent conversation and add a JSON snapshot to its composer
 - Dark theme support and mobile layouts
 
-Try sample data in the [standalone web preview](https://mrbunker.github.io/paseo-json-formatter/?demo=true)
+[Online demo](https://mrbunker.github.io/paseo-json-formatter/?demo=true)
 
 ## Data access and limits
 

@@ -5,7 +5,7 @@
 - 创建 Agent 会话并将 JSON 快照加入输入框
 - 暗色主题色适配，手机端适配
 
-可在[独立网页体验](https://mrbunker.github.io/paseo-json-formatter/?demo=true)中使用示例数据
+[线上体验链接](https://mrbunker.github.io/paseo-json-formatter/?demo=true)
 
 ## 数据访问与限制
 
