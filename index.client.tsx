@@ -1,18 +1,20 @@
-import type { PluginClientContext } from "@getpaseo/plugin/client";
+import type { PluginClientContext, PluginComposer, PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import type { PluginAttachmentItem } from "@getpaseo/plugin";
 import { messages } from "./client/messages";
 import { PaseoJsonPanel } from "./client/paseo-panel";
-import { JSON_ATTACHMENT_SOURCE, searchJsonAttachment } from "./shared/json-attachment";
+import { addJsonReference } from "./client/json-reference";
 
 export default function contribute(client: PluginClientContext) {
-  const removeAttachment = client.addAttachmentSource({ id: JSON_ATTACHMENT_SOURCE, icon: "Braces",
-    title: messages.message("jsonAttachment"), pickerTitle: messages.message("jsonAttachment"),
-    searchPlaceholder: messages.message("jsonAttachmentPlaceholder"), search: searchJsonAttachment });
+  const attachJson = (composer: PluginComposer, item: PluginAttachmentItem) => addJsonReference(client, composer, item);
+  function Panel(props: PluginWorkspacePanelProps) {
+    return <PaseoJsonPanel {...props} attachJson={attachJson} />;
+  }
   const remove = client.addWorkspacePanel({
     id: "json-viewer",
     title: messages.message("title"),
     icon: "Braces",
     locations: ["workspace"],
-    Component: PaseoJsonPanel,
+    Component: Panel,
   });
-  return () => { remove(); removeAttachment(); };
+  return remove;
 }

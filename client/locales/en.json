@@ -86,7 +86,6 @@
   "noAgentProvider": "No agent provider is ready. Configure a provider in Paseo and try again.",
   "jsonAgentTitle": "Ask about JSON",
   "jsonAttachment": "JSON reference",
-  "jsonAttachmentPlaceholder": "Paste JSON to attach",
   "creatingAgent": "Creating…",
   "attachingJson": "Attaching JSON…",
   "openingAgent": "Opening…"

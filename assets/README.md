@@ -2,6 +2,6 @@
 
 The screenshots show the standalone web preview, which renders the same JSON panel and views as the Paseo plugin. They use fictional sample data, with no account, workspace or conversation details. Agent creation is available only inside Paseo.
 
-- `screenshot-tree.png`: decoded nested JSON, node folding and search in the dark theme.
+- `screenshot-tree.png`: decoded nested JSON and a node context menu with copy path, value and standalone JSON actions in the light theme.
 - `screenshot-table.png`: array table with flattened object columns in the light theme.
 - `icon.png`: JSON braces on the default Paseo green background.

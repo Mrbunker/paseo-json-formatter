@@ -19,7 +19,7 @@ async function mount({ recent = true, providers = [], readiness } = {}) {
   const creates = [], events = [], composers = new Map(), timers = new Map(); let renderer, nextTimer = 0;
   const template = { provider: 'test', model: 'model-a', currentModeId: 'read-only', thinkingOptionId: 'medium' };
   composers.set('previous', { agent: { options: { fast: true } } });
-  const props = { workspaceId: 'workspace-1', host: { id: 'host-1' }, navigation: { openAgent: (input) => events.push(['open', input]) } };
+  const props = { attachJson: (composer, item) => composer.addAttachment({ sourceId: attachments.JSON_ATTACHMENT_SOURCE, item }), workspaceId: 'workspace-1', host: { id: 'host-1' }, navigation: { openAgent: (input) => events.push(['open', input]) } };
   const mocks = {
     '@getpaseo/plugin/client': {
       useTranslation: () => ({ t: (key) => en[key] }), useWorkspace: () => '/workspace',

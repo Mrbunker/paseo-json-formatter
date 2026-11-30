@@ -2,14 +2,16 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAgent, useAgents, useComposers, usePaseo, useTranslation, useWorkspace,
   type PluginComposer, type PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
 import type { PluginAttachmentItem } from "@getpaseo/plugin";
-import { JSON_ATTACHMENT_SOURCE, jsonAttachment } from "../shared/json-attachment";
+import { jsonAttachment } from "../shared/json-attachment";
 import { messages } from "./messages";
 import { JsonPanel, type AskAgentStage } from "./json-panel";
 
 type PendingReference = { agentId: string; item: PluginAttachmentItem; onProgress?: (stage: AskAgentStage) => void; resolve(): void; reject(error: Error): void };
 
 /** This wrapper is loaded only by Paseo; the Pages build renders JsonPanel directly. */
-export function PaseoJsonPanel(props: PluginWorkspacePanelProps) {
+export function PaseoJsonPanel(props: PluginWorkspacePanelProps & {
+  attachJson(composer: PluginComposer, item: PluginAttachmentItem): void;
+}) {
   const paseo = usePaseo();
   const { t } = useTranslation(messages);
   const directory = useWorkspace(props.workspaceId, (workspace) => workspace.directory);
@@ -42,7 +44,7 @@ export function PaseoJsonPanel(props: PluginWorkspacePanelProps) {
     pending.current = null;
     if (timeout.current) clearTimeout(timeout.current);
     try {
-      composer.addAttachment({ sourceId: JSON_ATTACHMENT_SOURCE, item: request.item });
+      props.attachJson(composer, request.item);
       request.onProgress?.("openingAgent");
       // Opening the tab is synchronous. Focusing is best effort and must not hold
       // the button busy for the composer's 15-second focus timeout.
@@ -50,7 +52,7 @@ export function PaseoJsonPanel(props: PluginWorkspacePanelProps) {
       void Promise.resolve().then(() => composer.focus({ selection: { start: 0, end: 0 } })).catch(() => {});
       request.resolve();
     } catch { request.reject(new Error(t("askAgentFailed"))); }
-  }, [composer, target, props.navigation, t]);
+  }, [composer, target, props.attachJson, props.navigation, t]);
 
   const ask = useCallback(async (text: string, onProgress?: (stage: AskAgentStage) => void) => {
     if (creating.current) return;

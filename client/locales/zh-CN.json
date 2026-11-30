@@ -86,7 +86,6 @@
   "noAgentProvider": "没有可用的 Agent，请先在 Paseo 中配置服务提供方。",
   "jsonAgentTitle": "询问 JSON",
   "jsonAttachment": "JSON 引用",
-  "jsonAttachmentPlaceholder": "粘贴要引用的 JSON",
   "creatingAgent": "创建会话…",
   "attachingJson": "添加 JSON 引用…",
   "openingAgent": "打开会话…"
