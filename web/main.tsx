@@ -9,6 +9,7 @@ import { LocaleProvider } from "./runtime";
 import { ToastProvider } from "./ui";
 import { themes } from "./theme";
 import { LanguagePicker } from "./language-picker";
+import { DEMO_JSON, demoEnabled } from "./demo-json";
 import "./style.css";
 
 function useMedia(query: string) {
@@ -23,6 +24,7 @@ function useMedia(query: string) {
   return matches;
 }
 function App() {
+  const [initialSource] = useState(() => demoEnabled(new URLSearchParams(window.location.search).get("demo")) ? DEMO_JSON : "");
   const compact = useMedia("(max-width: 760px)");
   const systemDark = useMedia("(prefers-color-scheme: dark)");
   const [darkOverride, setDarkOverride] = useState<boolean | null>(null);
@@ -65,7 +67,7 @@ function App() {
     </header>
     <main className="formatter"><View style={{ flex: 1, minHeight: 0 }}>
       <JsonPanel theme={theme} layout={{ compact, platform: "web" }} tab={tab} host={{ id: "browser", label: "Browser" }}
-        workspaceId="browser" params={{}} revision={0} context="workspace" />
+        workspaceId="browser" params={{}} revision={0} context="workspace" initialSource={initialSource} />
     </View></main>
     {notice ? <div role="alert" className="toast">{notice}<button className="chrome-button" aria-label={zh ? "关闭" : "Dismiss"} onClick={() => setNotice("")}>×</button></div> : null}
   </ToastProvider></LocaleProvider>;

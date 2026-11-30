@@ -2,6 +2,8 @@
 
 在线使用：[JSON 格式化](https://mrbunker.github.io/paseo-json-formatter/)。网页复用插件的格式化、树形视图、数组表格和搜索功能，支持中英文及深浅主题，所有 JSON 仅在当前浏览器内处理。浏览器版通过点击粘贴按钮读取剪贴板，或直接使用系统粘贴。
 
+推广体验链接：[预载复杂 JSON](https://mrbunker.github.io/paseo-json-formatter/?demo=true)。网页参数 `demo` 为真值时自动填入固定体验数据（例如 `demo=true`、`demo=1` 或 `demo=truly`）；不带参数或 `demo=false` / `demo=0` 时保持空白。体验数据包含混乱的空格、制表符和换行、多层编码的 JSON 字符串、对象数组、URL、中文与转义字段，以及可切换解析的数字 / 布尔值 / null 字符串。仅在网页首次加载时填充，清空、编辑、切换主题或语言都不会重新覆盖输入。
+
 入口：workspace 顶部的 tab 加号 → **JSON 格式化**。
 
 - 新建 JSON tab 时自动读取一次剪贴板，内容是有效 JSON 时自动填入并格式化；无效、超限或读取失败时保持空白。

@@ -16,13 +16,14 @@ import { bindJsonFindShortcut, readClipboardText } from "./web";
 
 export type AskAgentStage = "creatingAgent" | "attachingJson" | "openingAgent";
 
-export function JsonPanel({ theme, layout, tab, onAskAgent }: PluginWorkspacePanelProps & {
+export function JsonPanel({ theme, layout, tab, onAskAgent, initialSource = "" }: PluginWorkspacePanelProps & {
   onAskAgent?(text: string, onProgress?: (stage: AskAgentStage) => void): Promise<void>;
+  initialSource?: string;
 }) {
   const { t, locale } = useTranslation(messages);
   const colors = theme.colors;
   const toast = useToast();
-  const [source, setSource] = useState("");
+  const [source, setSource] = useState(initialSource);
   const [sourceSearchOpen, setSourceSearchOpen] = useState(false);
   const [resultSearchOpen, setResultSearchOpen] = useState(false);
   const [parseScalars, setParseScalars] = useState(false);
