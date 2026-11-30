@@ -1,0 +1,105 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import ts from 'typescript';
+
+function setup() {
+  const handlers = new Map(), registrations = [];
+  const code = ts.transpileModule(readFileSync(new URL('../client/web.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const module = { exports: {} };
+  vm.runInNewContext(code, { module, exports: module.exports,
+    require: (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : { FormatterError: Error },
+    document: { addEventListener: (name, fn, capture) => { registrations.push(['add', name, capture]); handlers.set(name, fn); }, removeEventListener: (name, fn, capture) => { registrations.push(['remove', name, capture]); handlers.delete(name); } } });
+  return { ...module.exports, handlers, registrations };
+}
+function root(target) {
+  const handlers = new Map();
+  return { handlers, visible: true, contains: (element) => element === target,
+    getBoundingClientRect() { return { left: 0, top: 0, width: this.visible ? 400 : 0, height: 300 }; },
+    addEventListener: (name, fn) => handlers.set(name, fn), removeEventListener: (name) => handlers.delete(name) };
+}
+test('Cmd/Ctrl+F routes to the focused or last-used visible plugin panel and avoids external inputs', () => {
+  const adapter = setup(); const leftTarget = {}, rightTarget = {};
+  const left = root(leftTarget), right = root(rightTarget); let opens = [], prevented = 0;
+  const stopLeft = adapter.bindJsonFindShortcut(left, () => { opens.push('left'); return true; });
+  const stopRight = adapter.bindJsonFindShortcut(right, () => { opens.push('right'); return true; });
+  const event = (target, options) => ({ key: 'f', target, ctrlKey: true, preventDefault: () => prevented++, ...options });
+  adapter.handlers.get('keydown')(event(leftTarget, { metaKey: true })); assert.equal(opens.at(-1), 'left');
+  right.handlers.get('pointerdown')();
+  adapter.handlers.get('keydown')(event({})); assert.equal(opens.at(-1), 'right');
+  right.visible = false;
+  adapter.handlers.get('keydown')(event({})); assert.equal(opens.at(-1), 'left');
+  const previous = opens.length;
+  adapter.handlers.get('keydown')(event({ closest: () => ({}) })); assert.equal(opens.length, previous);
+  adapter.handlers.get('keydown')(event(leftTarget, { shiftKey: true })); assert.equal(opens.length, previous);
+  assert.equal(prevented, 3);
+  stopLeft(); stopRight(); assert.equal(adapter.handlers.size, 0);
+  assert.deepEqual(adapter.registrations, [['add', 'keydown', true], ['remove', 'keydown', true]]);
+});
+test('Enter, Shift+Enter and Escape in the search input trigger navigation and close', () => {
+  const adapter = setup(); const input = root({}); let directions = [], closed = 0;
+  const stop = adapter.bindJsonSearchKeys(input, (direction) => directions.push(direction), () => closed++);
+  input.handlers.get('keydown')({ key: 'Enter', preventDefault() {} });
+  input.handlers.get('keydown')({ key: 'Enter', shiftKey: true, preventDefault() {} });
+  input.handlers.get('keydown')({ key: 'Escape', preventDefault() {} });
+  assert.deepEqual(directions, [1, -1]); assert.equal(closed, 1);
+  stop(); assert.equal(input.handlers.size, 0);
+});
+
+test('nested source pane owns Find regardless of registration order or bubbling focus events', () => {
+  const adapter = setup(); const sourceTarget = {}, resultTarget = {};
+  const parent = root(resultTarget), source = root(sourceTarget); let opened;
+  parent.contains = (target) => target === source || target === sourceTarget || target === resultTarget;
+  const stopSource = adapter.bindJsonFindShortcut(source, () => { opened = 'source'; return true; });
+  const stopParent = adapter.bindJsonFindShortcut(parent, () => { opened = 'result'; return true; });
+  const key = (target) => ({ key: 'f', metaKey: true, target, preventDefault() {} });
+  adapter.handlers.get('keydown')(key(sourceTarget)); assert.equal(opened, 'source');
+  source.handlers.get('pointerdown')({ target: sourceTarget }); parent.handlers.get('pointerdown')({ target: sourceTarget });
+  adapter.handlers.get('keydown')(key({})); assert.equal(opened, 'source');
+  adapter.handlers.get('keydown')(key(resultTarget)); assert.equal(opened, 'result');
+  stopSource(); stopParent();
+});
+test('source selection scroll uses measured wrapped positions and preserves source text', () => {
+  const code = ts.transpileModule(readFileSync(new URL('../client/web.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const module = { exports: {} }; let removed = 0, selection, focused = 0;
+  const elements = (tag) => ({ style: {}, textContent: '', appendChild() {}, remove: () => removed++,
+    getBoundingClientRect: () => ({ top: tag === 'span' ? 800 : 0, left: tag === 'span' ? -9700 : -10000, width: 360 }) });
+  vm.runInNewContext(code, { module, exports: module.exports,
+    require: (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : { FormatterError: Error },
+    window: { getComputedStyle: () => ({ lineHeight: '20px' }) },
+    document: { createElement: elements, createTextNode: (text) => text, body: { appendChild() {} } } });
+  const area = { value: 'raw foo', focus: () => focused++, setSelectionRange: (start, end) => selection = [start, end],
+    clientHeight: 240, clientWidth: 360, getBoundingClientRect: () => ({ width: 360 }), getAttribute: () => null };
+  module.exports.revealSourceMatch(area, 4, 7, true);
+  assert.deepEqual(selection, [4, 7]); assert.equal(focused, 1);
+  assert.equal(area.scrollTop, 720); assert.equal(area.scrollLeft, 180);
+  assert.equal(area.value, 'raw foo'); assert.equal(removed, 1);
+  module.exports.revealSourceMatch(area, 0, 3, false);
+  assert.equal(focused, 1); assert.equal(removed, 2);
+});
+
+test('source editing keeps Enter for newlines while Escape still closes Find', () => {
+  const adapter = setup(), input = root({}); let navigated = 0, closed = 0, prevented = 0;
+  const stop = adapter.bindJsonSearchKeys(input, () => navigated++, () => closed++, false);
+  input.handlers.get('keydown')({ key: 'Enter', preventDefault() { prevented++; } });
+  assert.equal(navigated, 0); assert.equal(prevented, 0);
+  input.handlers.get('keydown')({ key: 'Escape', preventDefault() { prevented++; } });
+  assert.equal(closed, 1); assert.equal(prevented, 1);
+  stop();
+});
+test('source highlight mirror follows wrapping, scroll and resize, then releases listeners', () => {
+  const code = ts.transpileModule(readFileSync(new URL('../client/web.ts', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2020 } }).outputText;
+  const module = { exports: {} }; let resize, disconnected = 0;
+  vm.runInNewContext(code, { module, exports: module.exports,
+    require: (id) => id === 'react-native' ? { Platform: { OS: 'web' } } : { FormatterError: Error },
+    window: { getComputedStyle: () => ({ fontFamily: 'monospace', lineHeight: '20px', paddingLeft: '16px', paddingTop: '12px' }) },
+    ResizeObserver: class { constructor(fn) { resize = fn; } observe() {} disconnect() { disconnected++; } } });
+  const area = { ...root({}), clientWidth: 360, scrollTop: 40, scrollLeft: 0, getAttribute: () => null }, mirror = { style: {} };
+  const stop = module.exports.bindSourceHighlights(area, mirror);
+  assert.equal(mirror.style.width, '360px'); assert.equal(mirror.style.paddingLeft, '16px');
+  assert.equal(mirror.style.whiteSpace, 'pre-wrap'); assert.equal(mirror.style.transform, 'translate(0px, -40px)');
+  area.scrollTop = 100; area.handlers.get('scroll')(); assert.equal(mirror.style.transform, 'translate(0px, -100px)');
+  area.clientWidth = 280; resize(); assert.equal(mirror.style.width, '280px');
+  stop(); assert.equal(area.handlers.size, 0); assert.equal(disconnected, 1);
+});

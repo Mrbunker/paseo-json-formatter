@@ -1,0 +1,7 @@
+{
+  "id": "paseo-json-formatter",
+  "name": "JSON Formatter",
+  "requirements": {
+    "paseo": ">=0.18.1"
+  }
+}
