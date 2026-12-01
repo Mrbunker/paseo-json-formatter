@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -17,8 +18,8 @@ const t = (key, values = {}) => (en[key] ?? key).replace(/{{([^},]+)(?:, number)
 const mocks = {
   'react-native': { Platform: { OS: 'ios' }, Text: 'Text', TextInput: 'TextInput', View: 'View' },
   '@getpaseo/plugin/client': { useTranslation: () => ({ t }) }, '@getpaseo/plugin/client/ui': { Icon: 'Icon', TextInput: 'TextInput' },
-  '../shared/json-search': searches, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './messages': { messages: {} },
-  './web': { bindJsonSearchKeys: () => () => {}, bindJsonFindShortcut: () => () => {}, bindSourceHighlights: (input, matches, active, render) => { render(matches.map((match, i) => ({ x: match.start, y: 0, width: match.end - match.start, height: 14, active: i === active }))); return () => {}; }, revealSourceMatch() {} },
+  '../shared/json-search': searches, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './pane-layout': paneLayout, './messages': { messages: {} },
+  './web': { bindSourceActiveLine: () => () => {}, paintSourceActiveLine() {}, bindJsonSearchKeys: () => () => {}, bindJsonFindShortcut: () => () => {}, bindSourceHighlights: (input, matches, active, render) => { render(matches.map((match, i) => ({ x: match.start, y: 0, width: match.end - match.start, height: 14, active: i === active }))); return () => {}; }, revealSourceMatch() {} },
 };
 mocks['../shared/search-highlight'] = highlight;
 const barCode = ts.transpileModule(readFileSync(new URL('../client/search-bar.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
@@ -30,6 +31,28 @@ const module = { exports: {} };
 vm.runInNewContext(code, { module, exports: module.exports, require: (id) => mocks[id] ?? require(id) });
 const { SourceEditor } = module.exports;
 const theme = { colors: {} };
+
+test('source focus highlights the caret line without a focus border, and follows scroll and blur', async () => {
+  let renderer;
+  await act(async () => renderer = create(React.createElement(SourceEditor, {
+    value: 'first\nsecond\nthird', onChangeText() {}, theme: { colors: { surface1: '#222', accent: '#05a' } },
+  })));
+  const input = () => renderer.root.findByType('TextInput');
+  const row = () => renderer.root.findAllByType('View').find((view) => view.props.testID === 'paseo-json-source-active-line');
+  assert.equal(row(), undefined);
+  await act(async () => input().props.onFocus());
+  assert.equal(row().props.style.top, 4);
+  assert.equal(input().props.style.borderWidth, 0);
+  assert.equal(input().props.style.outlineWidth, 0);
+  await act(async () => input().props.onSelectionChange({ nativeEvent: { selection: { start: 14, end: 14 } } }));
+  assert.equal(row().props.style.top, 44);
+  assert.equal(row().props.style.backgroundColor, '#222');
+  await act(async () => input().props.onScroll({ nativeEvent: { contentOffset: { y: 20 } } }));
+  assert.equal(row().props.style.top, 24);
+  await act(async () => input().props.onBlur());
+  assert.equal(row(), undefined);
+  await act(async () => renderer.unmount());
+});
 
 test('raw text search works on incomplete JSON and uses literal case-insensitive matches', () => {
   assert.deepEqual(searches.findTextMatches('{"a.b": "FOO foo",', 'foo'), [{ start: 9, end: 12 }, { start: 13, end: 16 }]);
@@ -82,7 +105,7 @@ test('web source highlights every hit immediately, preserves search focus and re
   assert.equal(hits()[0].props.style.backgroundColor, '#0055aa66');
   assert.equal(hits()[1].props.style.backgroundColor, '#0055aa33');
   const area = renderer.root.findAllByType('TextInput').find((node) => node.props.accessibilityLabel === 'Original JSON');
-  const overlay = renderer.root.findAllByType('View').find((node) => node.props.accessibilityElementsHidden);
+  const overlay = renderer.root.findAllByType('View').find((node) => node.props.accessibilityElementsHidden && node.props.style?.zIndex === 2);
   assert.equal(area.props.style.position, 'relative');
   assert.ok(overlay.props.style.zIndex > area.props.style.zIndex);
   assert.equal(area.props.style.backgroundColor, 'transparent');

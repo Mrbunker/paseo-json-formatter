@@ -1,5 +1,6 @@
 {
   "title": "JSON formatter",
+  "openJsonFormatter": "Open JSON formatter",
   "description": "Paste to format automatically and decode JSON strings nested in objects and arrays.",
   "reading": "Reading…",
   "clear": "Clear",
@@ -10,7 +11,7 @@
   "characters_one": "{{count, number}} character",
   "characters_other": "{{count, number}} characters",
   "sourcePlaceholder": "Paste JSON here",
-  "result": "Deeply formatted result",
+  "result": "Result JSON",
   "formatting": "Formatting…",
   "decoded_one": "Decoded {{count, number}} string layer",
   "decoded_other": "Decoded {{count, number}} string layers",

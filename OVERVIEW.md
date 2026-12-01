@@ -1,6 +1,6 @@
 # JSON Formatter - Decode nested JSON strings layer by layer
 
-- Open the JSON panel from the workspace tab menu
+- Open the JSON panel from the workspace tab menu or Actions in the Command Center
 - Right-click JSON nodes to copy their paths or values
 - Create an agent conversation and add a JSON snapshot as a reference in its composer
 - Edit JSON with an agent using natural language, with support for undoing changes

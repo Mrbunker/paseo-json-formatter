@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -35,7 +36,7 @@ test('panel search buttons reflect child state, headers cover search bars, and f
     '@getpaseo/plugin/client/ui': { TextInput: 'TextInput', Icon: 'Icon', copyText: async () => {}, useToast: () => ({ show: (message) => notices.push(message), error: (message) => notices.push(message) }) },
     './source-editor': { SourceEditor: SearchSurface }, './json-viewer': { JsonViewer: SearchSurface },
     './json-table': { JsonTable: 'JsonTable' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' },
-    './pane-input-style': inputStyle, './messages': { messages: {} }, './web': { bindJsonUndoShortcut: () => () => {}, bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },
+    './pane-input-style': inputStyle, './pane-layout': paneLayout, './messages': { messages: {} }, './web': { bindJsonUndoShortcut: () => () => {}, bindJsonFindShortcut: () => () => {}, readClipboardText: async () => '' },
     '../shared/edit-history': editHistory, '../shared/ai-edit': aiEdit, '../shared/format-json': formatter, '../shared/clipboard-json': clipboard, '../shared/errors': errors, '../shared/json-table': tables,
   };
   const code = ts.transpileModule(readFileSync(new URL('../client/json-panel.tsx', import.meta.url), 'utf8'), {
@@ -92,10 +93,10 @@ test('panel search buttons reflect child state, headers cover search bars, and f
   })));
   await act(async () => button(en.askAgent).props.onPress());
   assert.equal(button(en.creatingAgent).props.loading, true);
-  assert.equal(button(en.creatingAgent).props.text, en.creatingAgent);
+  assert.equal(button(en.creatingAgent).props.text, undefined);
   await act(async () => button(en.creatingAgent).props.onPress()); assert.equal(askCalls, 1);
   await act(async () => progress('attachingJson'));
-  assert.equal(button(en.attachingJson).props.text, en.attachingJson);
+  assert.equal(button(en.attachingJson).props.text, undefined);
   await act(async () => resolveAsk());
   assert.equal(button(en.askAgent).props.loading, false);
   await act(async () => renderer.unmount());

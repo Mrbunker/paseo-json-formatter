@@ -1,6 +1,6 @@
 # JSON 格式化 - 逐层解析嵌套的 JSON 字符串
 
-- 通过工作区 tab 菜单打开 JSON 面板
+- 通过工作区 tab 菜单或 Command Center 的 Actions 打开 JSON 面板
 - 右键 JSON 节点，复制路径或值
 - 创建 Agent 会话，将 JSON 快照作为引用加入输入框
 - 使用自然语言让 Agent 编辑 JSON，支持撤回修改

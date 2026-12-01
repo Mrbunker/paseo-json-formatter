@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -28,7 +29,7 @@ const mocks = {
   '@getpaseo/plugin/client/ui': { FlatList, Modal, Icon: 'Icon', TextInput: 'TextInput', copyText: async () => {}, useToast: () => ({ error: assert.fail }) },
   '../shared/json-view': lines, '../shared/json-node-copy': copies, '../shared/syntax-colors': syntax,
   '../shared/json-search': search, '../shared/json-url': urls,
-  './json-node-menu': { JsonNodeMenu: 'JsonNodeMenu' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './messages': { messages: {} },
+  './json-node-menu': { JsonNodeMenu: 'JsonNodeMenu' }, './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './pane-layout': paneLayout, './messages': { messages: {} },
   './web': { bindJsonContextMenu: () => () => {}, bindJsonFindShortcut: () => () => {}, bindJsonSearchKeys: () => () => {}, focusJsonMenu() {} },
 };
 mocks['../shared/search-highlight'] = highlight;

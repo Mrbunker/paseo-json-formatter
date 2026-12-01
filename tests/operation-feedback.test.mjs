@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import * as inputStyle from '../client/pane-input-style.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -30,7 +31,7 @@ async function mount({ clipboardValue = '', clipboardError, copyError, initialSo
     '@getpaseo/plugin/client/ui': { TextInput: 'TextInput', Icon: 'Icon', copyText: async () => { if (copyError) throw copyError; },
       useToast: () => ({ show: (message, options) => toasts.push({ message, ...options }), error: (message) => toasts.push({ message, variant: 'error' }) }) },
     './source-editor': { SourceEditor: 'SourceEditor' }, './json-viewer': { JsonViewer: 'JsonViewer' }, './json-table': { JsonTable: 'JsonTable' },
-    './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './messages': { messages: {} },
+    './toolbar-button': { ToolbarButton: 'ToolbarButton' }, './pane-input-style': inputStyle, './pane-layout': paneLayout, './messages': { messages: {} },
     './web': { bindJsonUndoShortcut: () => () => {}, bindJsonFindShortcut: () => () => {}, readClipboardText: async () => { if (clipboardError) throw clipboardError; return clipboardValue; } },
     '../shared/edit-history': editHistory, '../shared/ai-edit': aiEdit, '../shared/format-json': formatter, '../shared/clipboard-json': clipboard, '../shared/errors': errors, '../shared/json-table': tables,
   };

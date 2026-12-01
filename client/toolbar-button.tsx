@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, Text, View, type ColorValue } from "react
 import { isKeyboardFocus } from "./web";
 import { Icon } from "@getpaseo/plugin/client/ui";
 import type { PluginWorkspacePanelProps } from "@getpaseo/plugin/client";
+import { paneLayout } from "./pane-layout";
 
 type ToolbarButtonProps = {
   label: string;
@@ -38,18 +39,18 @@ export function ToolbarButton({ label, icon, onPress, theme, compact, text, disa
       onFocus={(event) => setFocused(isKeyboardFocus(event.currentTarget))} onBlur={() => setFocused(false)}
       hitSlop={compact ? 4 : 0}
       style={({ pressed }) => ({
-        minHeight: compact ? 32 : 28, minWidth: compact ? 32 : 28,
+        minHeight: paneLayout.buttonSize, minWidth: paneLayout.buttonSize,
         paddingHorizontal: text ? 10 : 0, borderRadius: 6, borderWidth: 1, outlineWidth: 0,
         borderColor: !disabled && focused ? (colors.accent ?? colors.foreground) : "transparent",
         backgroundColor: !disabled && (pressed || hovered || selected) ? colors.surface2 : "transparent",
         flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6,
         opacity: loading ? 1 : disabled ? 0.45 : pressed ? 0.85 : 1,
       })}>
-      {loading ? <ActivityIndicator size={14} color={colors.accent ?? colors.foreground} /> : <Icon name={icon} size={14} color={foreground} />}
+      {loading ? <ActivityIndicator size={paneLayout.iconSize} color={colors.accent ?? colors.foreground} /> : <Icon name={icon} size={paneLayout.iconSize} color={foreground} />}
       {text ? <Text numberOfLines={1} style={{ fontSize: 12, fontWeight: "500", color: foreground }}>{text}</Text> : null}
     </Pressable>
     {showTooltip ? <View pointerEvents="none" style={{ position: "absolute",
-      ...(tooltipSide === "top" ? { bottom: compact ? 38 : 34 } : { top: compact ? 38 : 34 }),
+      ...(tooltipSide === "top" ? { bottom: paneLayout.buttonSize + 6 } : { top: paneLayout.buttonSize + 6 }),
       ...(tooltipAlign === "left" ? { left: 0 } : { right: 0 }),
       width: 240, alignItems: tooltipAlign === "left" ? "flex-start" : "flex-end" }}>
       <View style={{ maxWidth: 240, borderRadius: 6, paddingHorizontal: 10, paddingVertical: 8,

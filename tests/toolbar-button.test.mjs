@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -18,7 +19,7 @@ function load(file, mocks) {
 const web = load(new URL('../client/web.ts', import.meta.url), { 'react-native': { Platform: { OS: 'web' } }, '../shared/errors': { FormatterError: Error } });
 const { ToolbarButton } = load(new URL('../client/toolbar-button.tsx', import.meta.url), {
   'react-native': { ActivityIndicator: 'ActivityIndicator', Pressable: 'Pressable', Text: 'Text', View: 'View' },
-  '@getpaseo/plugin/client/ui': { Icon: 'Icon' }, './web': web,
+  '@getpaseo/plugin/client/ui': { Icon: 'Icon' }, './web': web, './pane-layout': paneLayout,
 });
 const theme = { colors: { surface2: '#eee', foreground: '#111', foregroundMuted: '#777', accent: '#05a' } };
 const props = { theme, compact: false, label: 'Clear', icon: 'Trash2', onPress() {} };

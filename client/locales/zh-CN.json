@@ -1,5 +1,6 @@
 {
   "title": "JSON 格式化",
+  "openJsonFormatter": "打开 JSON 格式化",
   "description": "粘贴即自动格式化，逐层解析对象、数组中的 JSON 字符串。",
   "reading": "读取中…",
   "clear": "清空",
@@ -10,7 +11,7 @@
   "characters_one": "{{count, number}} 字符",
   "characters_other": "{{count, number}} 字符",
   "sourcePlaceholder": "在这里粘贴 JSON",
-  "result": "深度格式化结果",
+  "result": "结果 JSON",
   "formatting": "正在格式化…",
   "decoded_one": "已解析 {{count, number}} 层字符串",
   "decoded_other": "已解析 {{count, number}} 层字符串",

@@ -16,5 +16,13 @@ export default function contribute(client: PluginClientContext) {
     locations: ["workspace"],
     Component: Panel,
   });
-  return remove;
+  const removeAction = client.addCommandCenterItem({
+    id: "open-json-viewer",
+    title: messages.message("openJsonFormatter"),
+    icon: "Braces",
+    keywords: ["json", "formatter", "format", "clipboard", "JSON 格式化", "剪贴板"],
+    context: "workspace",
+    onSelect({ openPanel }) { openPanel("json-viewer"); },
+  });
+  return () => { removeAction(); remove(); };
 }

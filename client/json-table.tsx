@@ -11,6 +11,7 @@ import { JsonNodeMenu } from "./json-node-menu";
 import { JsonViewer } from "./json-viewer";
 import { TableColumnHeader } from "./table-column-header";
 import { messages } from "./messages";
+import { paneLayout } from "./pane-layout";
 
 const INDEX_WIDTH = 48;
 const ROW_HEIGHT = 32;
@@ -154,10 +155,10 @@ export function JsonTable({ text, theme, compact }: Props) {
     onCopy={(kind) => { void copyCell(kind); }} /> : null;
   return <View ref={root} style={{ flex: 1, minHeight: 0 }}>
     <Pressable accessibilityRole="button" accessibilityLabel={t("selectArray")} onPress={() => setPickerOpen(true)} disabled={!index.arrays.length}
-      style={({ pressed }) => ({ minHeight: 32, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8,
+      style={({ pressed }) => ({ minHeight: 36, paddingHorizontal: paneLayout.padding, flexDirection: "row", alignItems: "center", gap: paneLayout.gap,
         borderBottomWidth: 1, borderBottomColor: colors.border, backgroundColor: pressed ? colors.surface2 : colors.surface0 })}>
       <Icon name="Table2" size={14} color={colors.foregroundMuted} />
-      <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 12 }}>{array ? jsonNodePath(array) : t("selectArray")}</Text>
+      <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 12, paddingLeft: paneLayout.inputPadding }}>{array ? jsonNodePath(array) : t("selectArray")}</Text>
       {array ? <Text style={{ color: colors.foregroundMuted, fontSize: 11 }}>{t("tableRows", { count: model.rows.length })}</Text> : null}
       <Icon name="ChevronDown" size={12} color={colors.foregroundMuted} />
     </Pressable>
@@ -180,7 +181,7 @@ export function JsonTable({ text, theme, compact }: Props) {
         </View>
       </ScrollView> : null}
     </View>
-    {array && model.rows.length ? <View style={{ minHeight: 28, paddingHorizontal: 12, flexDirection: "row", alignItems: "center", gap: 8,
+    {array && model.rows.length ? <View style={{ minHeight: 28, paddingHorizontal: paneLayout.padding, flexDirection: "row", alignItems: "center", gap: paneLayout.gap,
       borderTopWidth: 1, borderTopColor: colors.border }}>
       <Text numberOfLines={1} style={{ flex: 1, fontSize: 11, color: colors.foregroundMuted }}>{selectedValue ? jsonNodePath(selectedValue) : selectedCell === null ? "" : t("missingValue")}</Text>
       {selectedValue ? <Pressable accessibilityRole="button" accessibilityLabel={t("viewDetails", { path: jsonNodePath(selectedValue) })}

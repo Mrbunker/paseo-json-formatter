@@ -13,6 +13,7 @@ import { messages } from "./messages";
 import { EditHistory } from "../shared/edit-history";
 import { validateAiJson } from "../shared/ai-edit";
 import { paneInputStyle } from "./pane-input-style";
+import { paneButtonGroupStyle, paneLayout } from "./pane-layout";
 import { toFormatterError, type FormatterError } from "../shared/errors";
 import { bindJsonFindShortcut, bindJsonUndoShortcut, readClipboardText } from "./web";
 
@@ -217,17 +218,18 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, onAiEdit, initialSou
   const errorText = (error: FormatterError) => t(`errors.${error.code}`, { detail: error.detail });
   const buttonProps = { theme, compact: layout.compact };
   const headerStyle = {
-    height: layout.compact ? 40 : 36, flexShrink: 0 as const,
-    paddingHorizontal: 12, flexDirection: "row" as const, alignItems: "center" as const,
+    height: paneLayout.toolbarHeight, flexShrink: 0 as const,
+    paddingHorizontal: paneLayout.padding, flexDirection: "row" as const, alignItems: "center" as const,
     borderBottomWidth: 1, borderBottomColor: colors.border, gap: 8,
   };
   const metadataStyle = { color: colors.foregroundMuted, fontSize: 12 };
+  const headingStyle = { color: colors.foreground, fontSize: 12, fontWeight: "500" as const, flex: 1, minWidth: 0 };
   const editors = <View style={{ flex: 1, minHeight: 0, flexDirection: layout.compact ? "column" : "row" }}>
     <View ref={sourcePane} style={{ flex: layout.compact ? undefined : 1, height: layout.compact ? 320 : undefined, minWidth: 0 }}>
       <View style={{ ...headerStyle, zIndex: 10 }}>
-        <Icon name="FileJson" size={14} color={colors.foregroundMuted} />
-        <Text numberOfLines={1} style={{ color: colors.foreground, fontSize: 12, fontWeight: "500", flex: 1, minWidth: 0 }}>{t("source")}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 2, flexShrink: 0 }}>
+        <Icon name="FileJson" size={paneLayout.iconSize} color={colors.foreground} />
+        <Text numberOfLines={1} style={headingStyle}>{t("source")}</Text>
+        <View style={paneButtonGroupStyle}>
           <ToolbarButton {...buttonProps} icon="Sparkles" label={t("aiEdit")}
             selected={aiOpen} onPress={openAiEdit} />
           <ToolbarButton {...buttonProps} icon="Search" label={t("searchSource")} selected={sourceSearchOpen}
@@ -238,28 +240,33 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, onAiEdit, initialSou
             onPress={() => updateSource("", "clear")} disabled={!source} />
         </View>
       </View>
-      {aiOpen ? <View testID="paseo-json-ai-card" style={{ minHeight: 36, paddingHorizontal: 8, flexDirection: "row", alignItems: "center", gap: 6,
+      {aiOpen ? <View testID="paseo-json-ai-card" style={{ minHeight: paneLayout.toolbarHeight, paddingHorizontal: paneLayout.padding, flexDirection: "row", alignItems: "center", gap: paneLayout.gap,
         borderBottomWidth: 1, borderBottomColor: colors.border, zIndex: 4 }}>
-          <Icon name="Sparkles" size={14} color={colors.foregroundMuted} />
+          <Icon name="Sparkles" size={paneLayout.iconSize} color={colors.foregroundMuted} />
           <TextInput accessibilityLabel={t("aiInstruction")} placeholder={t("aiInstruction")}
             autoFocus value={instruction} onChangeText={setInstruction} editable={!aiEditing} maxLength={10000}
             autoCapitalize="none" autoCorrect={false} returnKeyType="send" onSubmitEditing={() => { void aiEdit(); }}
             placeholderTextColor={colors.foregroundMuted} style={paneInputStyle(colors)} />
-          <ToolbarButton {...buttonProps} icon="SendHorizontal" label={t(aiEditing ? "aiEditing" : "applyAiEdit")}
-            loading={aiEditing} disabled={!instruction.trim() || !result || pending} onPress={() => { void aiEdit(); }} />
-          <ToolbarButton {...buttonProps} icon="Undo2" label={t("undoEdit")} disabled={aiEditing || !hasAiUndo}
-            onPress={() => { undo(); input.current?.focus(); }} />
-          <ToolbarButton {...buttonProps} icon="X" label={t(aiEditing ? "cancelAiEdit" : "closeAiEdit")}
-            onPress={() => { aiRequest.current?.abort(); aiRequest.current = null; setAiEditing(false); setAiOpen(false); }} />
+          <View style={paneButtonGroupStyle}>
+            <ToolbarButton {...buttonProps} icon="SendHorizontal" label={t(aiEditing ? "aiEditing" : "applyAiEdit")}
+              loading={aiEditing} disabled={!instruction.trim() || !result || pending} onPress={() => { void aiEdit(); }} />
+            <ToolbarButton {...buttonProps} icon="Undo2" label={t("undoEdit")} disabled={aiEditing || !hasAiUndo}
+              onPress={() => { undo(); input.current?.focus(); }} />
+            <ToolbarButton {...buttonProps} icon="X" label={t(aiEditing ? "cancelAiEdit" : "closeAiEdit")}
+              onPress={() => { aiRequest.current?.abort(); aiRequest.current = null; setAiEditing(false); setAiOpen(false); }} />
+          </View>
       </View> : null}
       <SourceEditor ref={input} value={source} onChangeText={(text) => updateSource(text)} theme={theme} onSearchOpenChange={setSourceSearchOpen} />
     </View>
     <View style={layout.compact ? { height: 1, backgroundColor: colors.border } : { width: 1, backgroundColor: colors.border }} />
     <View style={{ flex: layout.compact ? undefined : 1, height: layout.compact ? 320 : undefined, minWidth: 0 }}>
       <View style={{ ...headerStyle, zIndex: 10 }}>
-        <Icon name="Braces" size={14} color={colors.foregroundMuted} />
-        <Text style={{ color: colors.foreground, fontSize: 12, fontWeight: "500", flex: 1 }}>{t("result")}</Text>
-        <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+        <Icon name="Braces" size={paneLayout.iconSize} color={colors.foreground} />
+        <Text numberOfLines={1} style={headingStyle}>{t("result")}</Text>
+        <View style={paneButtonGroupStyle}>
+          <ToolbarButton {...buttonProps} icon="MessageSquarePlus"
+            loading={asking} label={t(asking ? askStage : "askAgent")} disabled={Boolean(onAskAgent) && (!result || pending || asking)}
+            onPress={() => { void askAgent(); }} />
           <ToolbarButton {...buttonProps} icon="Search" label={t("searchJson")} selected={resultSearchOpen && !showTable} disabled={!result || pending}
             onPress={() => { if (resultSearchOpen && !showTable) viewer.current?.closeSearch(); else requestSearch(); }} />
           {!showTable ? <>
@@ -270,17 +277,15 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, onAiEdit, initialSou
           </> : null}
           <ToolbarButton {...buttonProps} icon={copied ? "Check" : "Copy"} label={t(copied ? "notices.copied" : "copyResult")}
             onPress={() => { void copy(); }} disabled={!result || pending} />
-          <ToolbarButton {...buttonProps} icon="MessageSquarePlus" text={layout.compact ? undefined : t(asking ? askStage : "askAgent")}
-            loading={asking} label={t(asking ? askStage : "askAgent")} disabled={Boolean(onAskAgent) && (!result || pending || asking)}
-            onPress={() => { void askAgent(); }} />
         </View>
       </View>
-      {error ? <ScrollView contentContainerStyle={{ padding: 16, gap: 8 }}>
+      {error ? <ScrollView contentContainerStyle={{ padding: paneLayout.padding, gap: paneLayout.gap }}>
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
           <Icon name="CircleAlert" size={14} color={colors.statusDanger ?? colors.foreground} />
-          <Text style={{ color: colors.statusDanger, fontSize: 12, fontWeight: "500" }}>{t("invalid")}</Text>
+          <Text style={{ color: colors.statusDanger, fontSize: 12, fontWeight: "500", paddingLeft: paneLayout.inputPadding }}>{t("invalid")}</Text>
         </View>
-        <Text accessibilityRole="alert" selectable style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 20 }}>{errorText(error)}</Text>
+        <Text accessibilityRole="alert" selectable style={{ color: colors.foregroundMuted, fontSize: 12, lineHeight: 20,
+          paddingLeft: paneLayout.textInset - paneLayout.padding }}>{errorText(error)}</Text>
       </ScrollView> : result ?
         showTable ? <JsonTable key={result.text} text={result.text} theme={theme} compact={layout.compact} /> :
           <JsonViewer ref={viewer} text={result.text} theme={theme} onSearchOpenChange={setResultSearchOpen} /> :
@@ -293,10 +298,10 @@ export function JsonPanel({ theme, layout, tab, onAskAgent, onAiEdit, initialSou
   </View>;
   return <View ref={root} accessibilityLanguage={locale} style={{ flex: 1, minHeight: 0, backgroundColor: colors.surface0 }}>
     {layout.compact ? <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps="handled">{editors}</ScrollView> : editors}
-    <View style={{ height: layout.compact ? 44 : 36, flexShrink: 0, paddingHorizontal: 12, flexDirection: "row",
+    <View style={{ height: layout.compact ? 44 : 36, flexShrink: 0, paddingHorizontal: paneLayout.padding, flexDirection: "row",
       alignItems: "center", justifyContent: "space-between", borderTopWidth: 1, borderTopColor: colors.border, zIndex: 10 }}>
       <Text style={{ ...metadataStyle, fontSize: 11 }}>{t("characters", { count: source.length })}</Text>
-      <View style={{ flexDirection: "row", alignItems: "center", gap: 2 }}>
+      <View style={paneButtonGroupStyle}>
         <ToolbarButton {...buttonProps} tooltipSide="top" icon={indent === 2 ? "IndentIncrease" : "IndentDecrease"}
           label={t("toggleIndent", { current: indent, next: indent === 2 ? 4 : 2 })}
           text={String(indent)}

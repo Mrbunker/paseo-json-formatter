@@ -12,6 +12,7 @@ import { jsonStringUrl } from "../shared/json-url";
 import { SearchBar } from "./search-bar";
 import { searchHighlightColor } from "../shared/search-highlight";
 import { messages } from "./messages";
+import { paneLayout } from "./pane-layout";
 
 export type JsonViewerHandle = { expandAll(): void; collapseAll(): void; openSearch(): void; closeSearch(): void };
 type Props = { text: string; theme: PluginWorkspacePanelProps["theme"]; ref?: Ref<JsonViewerHandle>; basePath?: string; onSearchOpenChange?(open: boolean): void };
@@ -116,9 +117,10 @@ export function JsonViewer({ text, theme, ref, basePath = "$", onSearchOpenChang
     return <Row nativeID={`paseo-json-node-${item.index}`} focusable
       onLongPress={Platform.OS !== "web" ? () => openMenu({ line: item.index, x: 0, y: 0 }) : undefined}
       style={{ flexDirection: "row", height: 22, alignItems: "center", cursor: "auto", backgroundColor: menu?.line === item.index ? colors.surface2 : activeHit?.line === item.index ? colors.surface1 : "transparent" }}>
-      {copiedLine === item.index ? <View style={{ width: 44, paddingRight: 8, alignItems: "flex-end" }}>
+      {copiedLine === item.index ? <View style={{ width: paneLayout.textInset, paddingLeft: paneLayout.lineNumberPaddingLeft, alignItems: "center" }}>
         <Icon name="Check" size={12} color={colors.foregroundMuted} />
-      </View> : <Text style={{ width: 44, paddingRight: 8, textAlign: "right", color: colors.foregroundMuted, fontFamily: mono, fontSize: 12 }}>{item.index + 1}</Text>}
+      </View> : <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}
+        style={{ width: paneLayout.textInset, paddingLeft: paneLayout.lineNumberPaddingLeft, textAlign: "center", color: colors.foregroundMuted, fontFamily: mono, fontSize: 12 }}>{item.index + 1}</Text>}
       {item.end !== undefined ? <Pressable accessibilityRole="button"
         accessibilityLabel={t(item.collapsed ? "expandNode" : "collapseNode", { line: item.index + 1 })}
         accessibilityState={{ expanded: !item.collapsed }} onPress={() => toggle(item.index)}
@@ -166,7 +168,7 @@ export function JsonViewer({ text, theme, ref, basePath = "$", onSearchOpenChang
           <FlatList ref={list} data={rows} keyExtractor={(item) => String(item.index)} renderItem={renderLine}
             extraData={{ theme, collapsed, menu, copiedLine, lineMatches, activeHit }} initialNumToRender={40} windowSize={7}
             getItemLayout={(_, i) => ({ length: 22, offset: i * 22 + 8, index: i })}
-            contentContainerStyle={{ paddingVertical: 8 }} />
+            contentContainerStyle={{ paddingVertical: paneLayout.contentPaddingY }} />
         </View>
       </ScrollView> : null}
     </View>

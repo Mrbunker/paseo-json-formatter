@@ -1,3 +1,4 @@
+import * as paneLayout from '../client/pane-layout.ts';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -27,7 +28,7 @@ const mocks = {
   '@getpaseo/plugin/client/ui': { copyText: async (text) => copied = text, FlatList, Modal, Icon: 'Icon', useToast: () => ({ error: assert.fail }) },
   '../shared/json-url': urls, '../shared/json-table': tableModel, '../shared/json-node-copy': nodeCopy, '../shared/syntax-colors': syntax,
   './web': { bindJsonContextMenu: () => () => {}, focusJsonMenu() {} },
-  './table-column-header': { TableColumnHeader: 'TableColumnHeader' }, './json-node-menu': { JsonNodeMenu: 'JsonNodeMenu' }, './json-viewer': { JsonViewer: 'JsonViewer' }, './messages': { messages: {} },
+  './table-column-header': { TableColumnHeader: 'TableColumnHeader' }, './json-node-menu': { JsonNodeMenu: 'JsonNodeMenu' }, './json-viewer': { JsonViewer: 'JsonViewer' }, './pane-layout': paneLayout, './messages': { messages: {} },
 };
 const code = ts.transpileModule(readFileSync(new URL('../client/json-table.tsx', import.meta.url), 'utf8'), { compilerOptions: { module: ts.ModuleKind.CommonJS, jsx: ts.JsxEmit.ReactJSX, target: ts.ScriptTarget.ES2020 } }).outputText;
 const module = { exports: {} };

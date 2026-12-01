@@ -34,9 +34,10 @@ interface MirrorElement {
   textContent: string | null;
   appendChild(child: unknown): unknown;
   remove(): void;
-  getBoundingClientRect(): { top: number; left: number; width: number };
+  getBoundingClientRect(): { top: number; left: number; width: number; height: number };
 }
 declare const document: Pick<WebElement, "addEventListener" | "removeEventListener"> & {
+  activeElement?: WebElement | null;
   createElement?: (tag: string) => MirrorElement;
   createTextNode?: (text: string) => unknown;
   createRange?: () => WebRange;
@@ -180,12 +181,85 @@ export function bindTableColumnGrip(root: unknown, adjust: (direction: number) =
 
 interface SourceTextArea extends WebElement {
   value: string;
+  selectionStart?: number;
+  selectionEnd?: number;
+  selectionDirection?: string;
   setSelectionRange(start: number, end: number): void;
   focus(options?: { preventScroll: boolean }): void;
   clientHeight: number;
   clientWidth: number;
   scrollTop: number;
   scrollLeft: number;
+}
+
+export type SourceActiveLine = { y: number; height: number };
+
+export function paintSourceActiveLine(target: unknown, line: SourceActiveLine | null): void {
+  if (Platform.OS !== "web" || !target) return;
+  const element = target as { style?: { top: string; height: string; display: string } };
+  if (!element.style) return;
+  element.style.display = line ? "" : "none";
+  if (line) { element.style.top = line.y + "px"; element.style.height = line.height + "px"; }
+}
+
+/** Measure the caret's visual row, including blank lines and soft wraps. */
+export function bindSourceActiveLine(input: unknown, render: (line: SourceActiveLine | null) => void): () => void {
+  if (Platform.OS !== "web" || !input || typeof window === "undefined" || !document.createElement || !document.createTextNode || !document.body) return () => {};
+  const area = input as SourceTextArea;
+  if (typeof area.addEventListener !== "function") return () => {};
+  const mirror = document.createElement("div");
+  const before = document.createTextNode("") as { textContent: string };
+  const marker = document.createElement("span");
+  marker.textContent = "\u200b";
+  const after = document.createTextNode("") as { textContent: string };
+  mirror.appendChild(before); mirror.appendChild(marker); mirror.appendChild(after);
+  document.body.appendChild(mirror);
+  let row: SourceActiveLine | null = null;
+  let alive = true;
+  let queued = false;
+  const scroll = () => render(row && (!document.activeElement || document.activeElement === area)
+    ? { y: row.y - area.scrollTop, height: row.height } : null);
+  const measure = () => {
+    if (document.activeElement && document.activeElement !== area) { render(null); return; }
+    const computed = window.getComputedStyle(area);
+    for (const property of ["fontFamily", "fontSize", "fontWeight", "fontStyle", "lineHeight", "letterSpacing", "tabSize",
+      "paddingTop", "paddingRight", "paddingBottom", "paddingLeft", "textIndent", "textAlign"]) mirror.style[property] = computed[property];
+    Object.assign(mirror.style, { position: "fixed", visibility: "hidden", pointerEvents: "none", left: "-10000px", top: "0",
+      boxSizing: "border-box", width: area.clientWidth + "px", whiteSpace: area.getAttribute("wrap") === "off" ? "pre" : "pre-wrap", overflowWrap: "break-word" });
+    const position = area.selectionDirection === "backward" ? area.selectionStart : area.selectionEnd ?? area.selectionStart;
+    const caret = Math.min(area.value.length, Math.max(0, position ?? 0));
+    before.textContent = area.value.slice(0, caret);
+    after.textContent = area.value.slice(caret);
+    const rect = marker.getBoundingClientRect(), origin = mirror.getBoundingClientRect();
+    const scale = origin.width / area.clientWidth || 1;
+    const height = parseFloat(computed.lineHeight) || 20;
+    row = { y: (rect.top - origin.top) / scale - Math.max(0, (height - rect.height / scale) / 2), height };
+    scroll();
+  };
+  // Let React consume the input event before a highlight update can restore its controlled value.
+  const refresh = () => {
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => { queued = false; if (alive) measure(); });
+  };
+  const select = (event: WebEvent) => { if (event.target === area || document.activeElement === area) refresh(); };
+  const events = ["focus", "input", "keyup", "click", "select"];
+  for (const event of events) area.addEventListener(event, refresh);
+  area.addEventListener("scroll", scroll);
+  const hide = () => render(null);
+  area.addEventListener("blur", hide);
+  document.addEventListener("selectionchange", select);
+  const observer = typeof ResizeObserver !== "undefined" && ResizeObserver ? new ResizeObserver(measure) : undefined;
+  observer?.observe(area);
+  measure();
+  return () => {
+    alive = false;
+    for (const event of events) area.removeEventListener(event, refresh);
+    area.removeEventListener("scroll", scroll);
+    area.removeEventListener("blur", hide);
+    document.removeEventListener("selectionchange", select);
+    observer?.disconnect(); mirror.remove();
+  };
 }
 
 declare const ResizeObserver: undefined | (new (callback: () => void) => { observe(element: unknown): void; disconnect(): void });
